@@ -14,7 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      game_state: {
+        Row: {
+          attendance_absent: number[] | null
+          attendance_present: number[] | null
+          attendance_timestamp: string | null
+          completed_absensi: boolean
+          completed_piket: boolean
+          completed_quest: boolean
+          id: number
+          piket_connections: Json | null
+          piket_timestamp: string | null
+          quest_answers: Json | null
+          quest_timestamp: string | null
+          total_xp: number
+          updated_at: string
+        }
+        Insert: {
+          attendance_absent?: number[] | null
+          attendance_present?: number[] | null
+          attendance_timestamp?: string | null
+          completed_absensi?: boolean
+          completed_piket?: boolean
+          completed_quest?: boolean
+          id?: number
+          piket_connections?: Json | null
+          piket_timestamp?: string | null
+          quest_answers?: Json | null
+          quest_timestamp?: string | null
+          total_xp?: number
+          updated_at?: string
+        }
+        Update: {
+          attendance_absent?: number[] | null
+          attendance_present?: number[] | null
+          attendance_timestamp?: string | null
+          completed_absensi?: boolean
+          completed_piket?: boolean
+          completed_quest?: boolean
+          id?: number
+          piket_connections?: Json | null
+          piket_timestamp?: string | null
+          quest_answers?: Json | null
+          quest_timestamp?: string | null
+          total_xp?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          avatar: string
+          created_at: string
+          id: number
+          name: string
+          role: string
+          sort_order: number
+        }
+        Insert: {
+          avatar?: string
+          created_at?: string
+          id?: number
+          name: string
+          role?: string
+          sort_order?: number
+        }
+        Update: {
+          avatar?: string
+          created_at?: string
+          id?: number
+          name?: string
+          role?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

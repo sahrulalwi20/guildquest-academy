@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type RPGRole = "Tank" | "Support" | "DPS";
 
@@ -14,28 +15,6 @@ export interface Student {
   avatar: string;
   role: RPGRole;
 }
-
-const DEFAULT_STUDENTS: Student[] = [
-  { id: 1, name: "Andi Pratama", avatar: "🧙", role: "DPS" },
-  { id: 2, name: "Budi Santoso", avatar: "⚔️", role: "Tank" },
-  { id: 3, name: "Citra Lestari", avatar: "🏹", role: "DPS" },
-  { id: 4, name: "Dina Rahayu", avatar: "🛡️", role: "Tank" },
-  { id: 5, name: "Eko Wahyudi", avatar: "🔮", role: "Support" },
-  { id: 6, name: "Fitri Handayani", avatar: "🌟", role: "Support" },
-  { id: 7, name: "Gilang Ramadhan", avatar: "🐉", role: "DPS" },
-  { id: 8, name: "Hani Putri", avatar: "🌸", role: "Support" },
-  { id: 9, name: "Irwan Setiawan", avatar: "🦁", role: "Tank" },
-  { id: 10, name: "Joko Prasetyo", avatar: "🦊", role: "DPS" },
-  { id: 11, name: "Kartika Sari", avatar: "🌺", role: "Support" },
-  { id: 12, name: "Lukman Hakim", avatar: "🗡️", role: "DPS" },
-  { id: 13, name: "Maya Anggraini", avatar: "🦋", role: "Support" },
-  { id: 14, name: "Nanda Putra", avatar: "🏰", role: "Tank" },
-  { id: 15, name: "Octa Wulandari", avatar: "⚡", role: "DPS" },
-  { id: 16, name: "Putra Wijaya", avatar: "🔥", role: "DPS" },
-  { id: 17, name: "Qori Amalia", avatar: "🌙", role: "Support" },
-  { id: 18, name: "Reza Firmansyah", avatar: "🌊", role: "Tank" },
-  { id: 19, name: "Sinta Dewi", avatar: "🦄", role: "Support" },
-];
 
 const AVATARS = ["🧙", "⚔️", "🏹", "🛡️", "🔮", "🌟", "🐉", "🌸", "🦁", "🦊", "🌺", "🗡️", "🦋", "🏰", "⚡", "🔥", "🌙", "🌊", "🦄", "🐺", "🦅", "🐲", "🌿", "💎", "🎭"];
 
@@ -61,6 +40,7 @@ interface GameDataContextType {
   addStudent: (name: string, role?: RPGRole) => void;
   removeStudent: (id: number) => void;
   updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role">>) => void;
+  loading: boolean;
 
   attendanceResult: AttendanceResult | null;
   saveAttendance: (present: number[], absent: number[]) => void;
@@ -75,43 +55,115 @@ interface GameDataContextType {
 const GameDataContext = createContext<GameDataContextType | null>(null);
 
 export function GameDataProvider({ children }: { children: ReactNode }) {
-  const [students, setStudents] = useState<Student[]>(DEFAULT_STUDENTS);
+  const [students, setStudentsState] = useState<Student[]>([]);
   const [attendanceResult, setAttendanceResult] = useState<AttendanceResult | null>(null);
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const addStudent = useCallback((name: string, role: RPGRole = "DPS") => {
-    setStudents((prev) => {
-      const maxId = prev.reduce((max, s) => Math.max(max, s.id), 0);
-      const avatar = AVATARS[prev.length % AVATARS.length];
-      return [...prev, { id: maxId + 1, name, avatar, role }];
-    });
+  // Load initial data from DB
+  useEffect(() => {
+    async function load() {
+      const [studentsRes, stateRes] = await Promise.all([
+        supabase.from("students").select("*").order("sort_order"),
+        supabase.from("game_state").select("*").eq("id", 1).maybeSingle(),
+      ]);
+
+      if (studentsRes.data) {
+        setStudentsState(studentsRes.data.map((s: any) => ({
+          id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole,
+        })));
+      }
+
+      if (stateRes.data) {
+        const gs = stateRes.data as any;
+        if (gs.attendance_timestamp) {
+          setAttendanceResult({
+            present: gs.attendance_present || [],
+            absent: gs.attendance_absent || [],
+            timestamp: gs.attendance_timestamp,
+          });
+        }
+        if (gs.piket_timestamp) {
+          setPiketResult({
+            connections: gs.piket_connections || [],
+            timestamp: gs.piket_timestamp,
+          });
+        }
+        if (gs.quest_timestamp) {
+          setQuestResult({
+            answers: gs.quest_answers || {},
+            timestamp: gs.quest_timestamp,
+          });
+        }
+      }
+      setLoading(false);
+    }
+    load();
   }, []);
 
-  const removeStudent = useCallback((id: number) => {
-    setStudents((prev) => prev.filter((s) => s.id !== id));
+  const setStudents = useCallback((newStudents: Student[]) => {
+    setStudentsState(newStudents);
   }, []);
 
-  const updateStudent = useCallback((id: number, updates: Partial<Pick<Student, "name" | "role">>) => {
-    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+  const addStudent = useCallback(async (name: string, role: RPGRole = "DPS") => {
+    const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+    const { data } = await supabase.from("students").insert({
+      name, avatar, role, sort_order: Date.now(),
+    }).select().single();
+    if (data) {
+      setStudentsState((prev) => [...prev, { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole }]);
+    }
   }, []);
 
-  const saveAttendance = useCallback((present: number[], absent: number[]) => {
-    setAttendanceResult({ present, absent, timestamp: new Date().toLocaleString("id-ID") });
+  const removeStudent = useCallback(async (id: number) => {
+    await supabase.from("students").delete().eq("id", id);
+    setStudentsState((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  const savePiket = useCallback((connections: { task: string; studentName: string }[]) => {
-    setPiketResult({ connections, timestamp: new Date().toLocaleString("id-ID") });
+  const updateStudent = useCallback(async (id: number, updates: Partial<Pick<Student, "name" | "role">>) => {
+    await supabase.from("students").update(updates).eq("id", id);
+    setStudentsState((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }, []);
 
-  const saveQuest = useCallback((answers: Record<string, string>) => {
-    setQuestResult({ answers, timestamp: new Date().toLocaleString("id-ID") });
+  const saveAttendance = useCallback(async (present: number[], absent: number[]) => {
+    const timestamp = new Date().toLocaleString("id-ID");
+    await supabase.from("game_state").update({
+      attendance_present: present,
+      attendance_absent: absent,
+      attendance_timestamp: timestamp,
+      completed_absensi: true,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+    setAttendanceResult({ present, absent, timestamp });
+  }, []);
+
+  const savePiket = useCallback(async (connections: { task: string; studentName: string }[]) => {
+    const timestamp = new Date().toLocaleString("id-ID");
+    await supabase.from("game_state").update({
+      piket_connections: connections,
+      piket_timestamp: timestamp,
+      completed_piket: true,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+    setPiketResult({ connections, timestamp });
+  }, []);
+
+  const saveQuest = useCallback(async (answers: Record<string, string>) => {
+    const timestamp = new Date().toLocaleString("id-ID");
+    await supabase.from("game_state").update({
+      quest_answers: answers,
+      quest_timestamp: timestamp,
+      completed_quest: true,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+    setQuestResult({ answers, timestamp });
   }, []);
 
   return (
     <GameDataContext.Provider
       value={{
-        students, setStudents, addStudent, removeStudent, updateStudent,
+        students, setStudents, addStudent, removeStudent, updateStudent, loading,
         attendanceResult, saveAttendance,
         piketResult, savePiket,
         questResult, saveQuest,
