@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Shield, Home, BookOpen, Castle, Users, Sparkles, ScrollText, User, Heart, Menu, X, Sword } from "lucide-react";
+import { Shield, Home, BookOpen, Castle, Users, Sparkles, ScrollText, User, Heart, Menu, X, Sword, GraduationCap } from "lucide-react";
 
 const navItems = [
   { to: "/", label: "Beranda", icon: Home },
@@ -11,6 +11,7 @@ const navItems = [
   { to: "/quest", label: "Quest", icon: ScrollText },
   { to: "/kreator", label: "Kreator", icon: User },
   { to: "/penutup", label: "Penutup", icon: Heart },
+  { to: "/admin", label: "Admin", icon: GraduationCap },
 ];
 
 export default function Navigation() {

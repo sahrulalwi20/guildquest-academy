@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import SuccessModal from "@/components/SuccessModal";
 import { useXP } from "@/context/XPContext";
+import { useGameData } from "@/context/GameDataContext";
 import { RotateCcw } from "lucide-react";
 
 const tasks = [
@@ -96,9 +97,16 @@ export default function ActivityB() {
 
   const allConnected = connections.length === tasks.length;
   const { addXP } = useXP();
+  const { savePiket } = useGameData();
 
   const handleSubmit = () => {
     if (!allConnected) return;
+    const piketData = connections.map((c) => {
+      const task = tasks.find((t) => t.id === c.taskId);
+      const name = names.find((n) => n.id === c.nameId);
+      return { task: task?.label || "", studentName: name?.label || "" };
+    });
+    savePiket(piketData);
     addXP("piket", 25);
     setShowSuccess(true);
   };
