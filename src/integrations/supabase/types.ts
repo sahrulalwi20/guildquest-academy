@@ -19,9 +19,11 @@ export type Database = {
           attendance_absent: number[] | null
           attendance_present: number[] | null
           attendance_timestamp: string | null
+          boss_hp: number
           completed_absensi: boolean
           completed_piket: boolean
           completed_quest: boolean
+          gold: number
           id: number
           piket_connections: Json | null
           piket_timestamp: string | null
@@ -34,9 +36,11 @@ export type Database = {
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
+          boss_hp?: number
           completed_absensi?: boolean
           completed_piket?: boolean
           completed_quest?: boolean
+          gold?: number
           id?: number
           piket_connections?: Json | null
           piket_timestamp?: string | null
@@ -49,9 +53,11 @@ export type Database = {
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
+          boss_hp?: number
           completed_absensi?: boolean
           completed_piket?: boolean
           completed_quest?: boolean
+          gold?: number
           id?: number
           piket_connections?: Json | null
           piket_timestamp?: string | null
