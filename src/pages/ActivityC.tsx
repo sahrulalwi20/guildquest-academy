@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SuccessModal from "@/components/SuccessModal";
 import { useXP } from "@/context/XPContext";
+import { useGameData } from "@/context/GameDataContext";
 import { ScrollText, RotateCcw } from "lucide-react";
 
 interface QuestField {
@@ -33,9 +34,11 @@ export default function ActivityC() {
   const allFilled = requiredFields.every((f) => values[f.id]?.trim());
 
   const { addXP } = useXP();
+  const { saveQuest } = useGameData();
 
   const handleSubmit = () => {
     if (!allFilled) return;
+    saveQuest(values);
     addXP("quest", 50);
     setSubmitted(true);
     setShowSuccess(true);

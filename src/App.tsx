@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { XPProvider } from "@/context/XPContext";
+import { GameDataProvider } from "@/context/GameDataContext";
 import Navigation from "@/components/Navigation";
 import BgmToggle from "@/components/BgmToggle";
 import Home from "./pages/Home";
@@ -14,13 +15,13 @@ import ActivityB from "./pages/ActivityB";
 import ActivityC from "./pages/ActivityC";
 import Profile from "./pages/Profile";
 import Closing from "./pages/Closing";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 function AppLayout() {
   const location = useLocation();
-  // No nav on closing page for immersive feel
   const hideNav = location.pathname === "/penutup";
 
   return (
@@ -36,6 +37,7 @@ function AppLayout() {
           <Route path="/quest" element={<ActivityC />} />
           <Route path="/kreator" element={<Profile />} />
           <Route path="/penutup" element={<Closing />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -47,13 +49,15 @@ function AppLayout() {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <XPProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <AppLayout />
-        </BrowserRouter>
-      </XPProvider>
+      <GameDataProvider>
+        <XPProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <AppLayout />
+          </BrowserRouter>
+        </XPProvider>
+      </GameDataProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

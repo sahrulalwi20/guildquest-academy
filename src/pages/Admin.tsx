@@ -1,0 +1,308 @@
+import { useState } from "react";
+import { useGameData } from "@/context/GameDataContext";
+import { useXP } from "@/context/XPContext";
+import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X } from "lucide-react";
+
+const tabs = [
+  { id: "absensi", label: "Rekap Absensi", icon: Users },
+  { id: "piket", label: "Rekap Piket", icon: ClipboardList },
+  { id: "quest", label: "Laporan Quest", icon: ScrollText },
+  { id: "settings", label: "Pengaturan Siswa", icon: Settings },
+] as const;
+
+type TabId = (typeof tabs)[number]["id"];
+
+export default function Admin() {
+  const [activeTab, setActiveTab] = useState<TabId>("absensi");
+
+  return (
+    <div className="min-h-screen py-10">
+      <div className="max-w-5xl mx-auto px-4">
+        {/* Header */}
+        <div className="text-center mb-8 animate-slide-up">
+          <div className="text-5xl mb-2">🏫</div>
+          <h1 className="text-3xl font-black mb-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+            Panel Guru / Admin
+          </h1>
+          <p className="text-sm" style={{ color: "hsl(28 30% 40%)" }}>
+            Kelola kelas dan lihat rekap aktivitas guild
+          </p>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-2 justify-center mb-8">
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
+              style={{
+                background: activeTab === id ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 42%))" : "hsl(38 55% 95%)",
+                color: activeTab === id ? "hsl(28 50% 10%)" : "hsl(28 40% 40%)",
+                border: `2px solid ${activeTab === id ? "hsl(43 96% 50%)" : "hsl(38 40% 80%)"}`,
+                boxShadow: activeTab === id ? "0 4px 16px hsl(43 96% 50% / 0.3)" : "none",
+              }}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab content */}
+        <div className="parchment-card animate-slide-up">
+          {activeTab === "absensi" && <RekapAbsensi />}
+          {activeTab === "piket" && <RekapPiket />}
+          {activeTab === "quest" && <RekapQuest />}
+          {activeTab === "settings" && <PengaturanSiswa />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Rekap Absensi ── */
+function RekapAbsensi() {
+  const { attendanceResult, students } = useGameData();
+
+  if (!attendanceResult) {
+    return <EmptyState icon="📋" message="Belum ada data absensi. Selesaikan Misi Absensi terlebih dahulu!" />;
+  }
+
+  const presentStudents = students.filter((s) => attendanceResult.present.includes(s.id));
+  const absentStudents = students.filter((s) => attendanceResult.absent.includes(s.id));
+
+  return (
+    <div>
+      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
+        <StatCard label="Izin/Sakit" value={absentStudents.length} color="hsl(0 80% 55%)" icon="🏕️" />
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(148 60% 30%)" }}>✅ Hadir ({presentStudents.length})</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {presentStudents.map((s) => (
+              <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+                style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
+                <span>{s.avatar}</span> {s.name}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {absentStudents.length > 0 && (
+          <div>
+            <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(0 80% 45%)" }}>🏕️ Izin/Sakit ({absentStudents.length})</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {absentStudents.map((s) => (
+                <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+                  style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
+                  <span>{s.avatar}</span> {s.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Rekap Piket ── */
+function RekapPiket() {
+  const { piketResult } = useGameData();
+
+  if (!piketResult) {
+    return <EmptyState icon="🧹" message="Belum ada data piket. Selesaikan Misi Piket terlebih dahulu!" />;
+  }
+
+  return (
+    <div>
+      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} />
+      <div className="space-y-2">
+        {piketResult.connections.map((c, i) => (
+          <div key={i} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
+            style={{ background: "hsl(218 75% 52% / 0.08)", border: "1.5px solid hsl(218 75% 80%)" }}>
+            <span className="text-lg">{c.task.split(" ")[0]}</span>
+            <span style={{ color: "hsl(218 75% 40%)" }}>{c.task}</span>
+            <span style={{ color: "hsl(28 30% 60%)" }}>→</span>
+            <span className="font-bold" style={{ color: "hsl(28 50% 18%)" }}>{c.studentName}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Rekap Quest ── */
+function RekapQuest() {
+  const { questResult } = useGameData();
+
+  if (!questResult) {
+    return <EmptyState icon="📜" message="Belum ada laporan quest. Selesaikan Input Quest terlebih dahulu!" />;
+  }
+
+  const labels: Record<string, string> = {
+    subject: "Pelajaran", avg: "Nilai Rata-rata", teacher: "Guru Pemimpin",
+    mood: "Semangat Guild", challenge: "Tantangan", next: "Misi Berikutnya", note: "Catatan Khusus",
+  };
+
+  return (
+    <div>
+      <SectionHeader icon="📜" title="Laporan Quest Harian" timestamp={questResult.timestamp} />
+      <div className="space-y-2">
+        {Object.entries(questResult.answers).filter(([, v]) => v).map(([key, value]) => (
+          <div key={key} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 rounded-xl px-4 py-3"
+            style={{ background: "hsl(43 96% 50% / 0.06)", border: "1px solid hsl(43 96% 70%)" }}>
+            <span className="text-xs font-bold min-w-36" style={{ color: "hsl(43 96% 35%)" }}>{labels[key] || key}:</span>
+            <span className="text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Pengaturan Siswa ── */
+function PengaturanSiswa() {
+  const { students, addStudent, removeStudent, updateStudent } = useGameData();
+  const [newName, setNewName] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+
+  const handleAdd = () => {
+    if (!newName.trim()) return;
+    addStudent(newName.trim());
+    setNewName("");
+  };
+
+  const startEdit = (id: number, name: string) => {
+    setEditingId(id);
+    setEditName(name);
+  };
+
+  const confirmEdit = () => {
+    if (editingId !== null && editName.trim()) {
+      updateStudent(editingId, editName.trim());
+    }
+    setEditingId(null);
+    setEditName("");
+  };
+
+  return (
+    <div>
+      <SectionHeader icon="⚙️" title="Pengaturan Siswa" />
+
+      <div className="flex items-center gap-2 rounded-xl px-3 py-2 mb-4"
+        style={{ background: "hsl(218 75% 52% / 0.06)", border: "1.5px solid hsl(218 75% 75%)" }}>
+        <span className="text-sm font-bold" style={{ color: "hsl(218 75% 40%)" }}>Jumlah siswa:</span>
+        <span className="text-lg font-black" style={{ color: "hsl(218 75% 35%)" }}>{students.length}</span>
+      </div>
+
+      {/* Add new student */}
+      <div className="flex gap-2 mb-6">
+        <input
+          type="text"
+          placeholder="Nama siswa baru..."
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+          className="flex-1 rounded-xl px-4 py-2 text-sm font-semibold outline-none"
+          style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }}
+        />
+        <button onClick={handleAdd} className="btn-gold flex items-center gap-1 text-sm px-4 py-2">
+          <Plus className="w-4 h-4" /> Tambah
+        </button>
+      </div>
+
+      {/* Student list */}
+      <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
+        {students.map((s, i) => (
+          <div key={s.id} className="flex items-center gap-3 rounded-xl px-4 py-2.5 transition-all"
+            style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
+            <span className="text-lg">{s.avatar}</span>
+            <span className="text-xs font-bold w-6 text-center rounded-full"
+              style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
+
+            {editingId === s.id ? (
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && confirmEdit()}
+                autoFocus
+                className="flex-1 rounded-lg px-2 py-1 text-sm font-semibold outline-none"
+                style={{ background: "hsl(43 96% 50% / 0.1)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(28 50% 18%)" }}
+              />
+            ) : (
+              <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
+            )}
+
+            <div className="flex gap-1">
+              {editingId === s.id ? (
+                <>
+                  <button onClick={confirmEdit} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(148 60% 38%)" }}>
+                    <Check className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(0 80% 55%)" }}>
+                    <X className="w-4 h-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => startEdit(s.id, s.name)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(218 75% 52%)" }}>
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button onClick={() => removeStudent(s.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Reusable sub-components ── */
+function SectionHeader({ icon, title, timestamp }: { icon: string; title: string; timestamp?: string }) {
+  return (
+    <div className="flex items-center justify-between mb-6">
+      <h2 className="font-bold text-lg flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+        {icon} {title}
+      </h2>
+      {timestamp && (
+        <span className="text-xs font-semibold px-3 py-1 rounded-full" style={{ background: "hsl(43 96% 50% / 0.15)", color: "hsl(43 96% 35%)" }}>
+          🕐 {timestamp}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function StatCard({ label, value, color, icon }: { label: string; value: number; color: string; icon: string }) {
+  return (
+    <div className="rounded-xl px-4 py-3 flex items-center gap-3" style={{ background: `${color}11`, border: `2px solid ${color}55` }}>
+      <span className="text-2xl">{icon}</span>
+      <div>
+        <p className="text-2xl font-black" style={{ color }}>{value}</p>
+        <p className="text-xs font-bold" style={{ color: `${color}cc` }}>{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ icon, message }: { icon: string; message: string }) {
+  return (
+    <div className="text-center py-12">
+      <div className="text-5xl mb-4">{icon}</div>
+      <p className="text-sm font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{message}</p>
+    </div>
+  );
+}
