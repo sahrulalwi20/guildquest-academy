@@ -1,5 +1,6 @@
 import { useState } from "react";
 import SuccessModal from "@/components/SuccessModal";
+import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { RotateCcw } from "lucide-react";
@@ -94,7 +95,8 @@ export default function ActivityA() {
                         onDragStart={() => setDragId(id)}
                         onDragEnd={() => { setDragId(null); setOverZone(null); }}>
                         <span className="text-xl">{m.avatar}</span>
-                        <span className="text-sm">{m.name}</span>
+                        <span className="text-sm flex-1">{m.name}</span>
+                        <RoleBadge role={m.role} size="xs" />
                       </div>
                     );
                   })}
@@ -129,7 +131,8 @@ export default function ActivityA() {
                       style={{ background: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)", color: "hsl(28 50% 14%)" }}
                       draggable onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate">{m.name}</span>
+                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
+                      <RoleBadge role={m.role} size="xs" />
                     </div>
                   );
                 })}
@@ -163,7 +166,8 @@ export default function ActivityA() {
                       style={{ background: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)", color: "hsl(28 50% 14%)" }}
                       draggable onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate">{m.name}</span>
+                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
+                      <RoleBadge role={m.role} size="xs" />
                     </div>
                   );
                 })}

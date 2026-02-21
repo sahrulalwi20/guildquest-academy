@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGameData, RPG_ROLES, type RPGRole } from "@/context/GameDataContext";
+import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -88,7 +89,7 @@ function RekapAbsensi() {
             {presentStudents.map((s) => (
               <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
                 style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
-                <span>{s.avatar}</span> {s.name}
+                <span>{s.avatar}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
               </div>
             ))}
           </div>
@@ -101,7 +102,7 @@ function RekapAbsensi() {
               {absentStudents.map((s) => (
                 <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
                   style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
-                  <span>{s.avatar}</span> {s.name}
+                  <span>{s.avatar}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
                 </div>
               ))}
             </div>

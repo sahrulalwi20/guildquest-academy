@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import SuccessModal from "@/components/SuccessModal";
+import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { RotateCcw } from "lucide-react";
@@ -12,18 +13,16 @@ const tasks = [
   { id: "t5", label: "🪴 Siram Tanaman", color: "hsl(43 96% 45%)" },
 ];
 
-const names = [
-  { id: "n1", label: "Andi", avatar: "🧙" },
-  { id: "n2", label: "Budi", avatar: "⚔️" },
-  { id: "n3", label: "Citra", avatar: "🏹" },
-  { id: "n4", label: "Dina", avatar: "🛡️" },
-  { id: "n5", label: "Eko", avatar: "🔮" },
-];
-
 interface Point { x: number; y: number }
 interface Connection { taskId: string; nameId: string }
 
 export default function ActivityB() {
+  const { students } = useGameData();
+  // Use first 5 students for piket
+  const names = useMemo(() => students.slice(0, 5).map((s, i) => ({
+    id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: s.avatar, role: s.role,
+  })), [students]);
+
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const taskRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -225,7 +224,8 @@ export default function ActivityB() {
                       style={{ background: task ? task.color : "transparent", borderColor: task?.color || "hsl(38 40% 70%)" }}
                     />
                     <span className="text-xl">{name.avatar}</span>
-                    <span>{name.label}</span>
+                    <span className="flex-1">{name.label}</span>
+                    <RoleBadge role={name.role} size="xs" />
                   </div>
                 );
               })}
