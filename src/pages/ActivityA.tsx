@@ -136,7 +136,7 @@ export default function ActivityA() {
           <div className="lg:col-span-2 flex flex-col gap-6">
             {/* Present zone */}
             <div
-              className={`drop-zone present flex-1 min-h-48 ${overZone === "present" ? "over" : ""}`}
+              className={`drop-zone present min-h-48 ${overZone === "present" ? "over" : ""}`}
               onDragOver={(e) => { e.preventDefault(); setOverZone("present"); }}
               onDragLeave={() => setOverZone(null)}
               onDrop={() => handleDrop("present")}
@@ -145,24 +145,24 @@ export default function ActivityA() {
                 🏰 Hadir di Markas
                 <span className="badge-emerald">{inZone("present").length}</span>
               </h2>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto guild-scroll pr-1">
                 {inZone("present").map(({ id }) => {
                   const m = getMember(id);
                   return (
                     <div
                       key={id}
-                      className="draggable-item animate-pop"
+                      className="draggable-item animate-pop whitespace-nowrap"
                       style={{ background: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)", color: "hsl(28 50% 14%)" }}
                       draggable
                       onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}
                     >
-                      <span>{m.avatar}</span> {m.name}
+                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate">{m.name}</span>
                     </div>
                   );
                 })}
                 {inZone("present").length === 0 && (
-                  <p className="w-full text-center py-6 text-sm" style={{ color: "hsl(148 60% 38%)" }}>
+                  <p className="col-span-2 text-center py-6 text-sm" style={{ color: "hsl(148 60% 38%)" }}>
                     ⬅️ Seret anggota hadir ke sini
                   </p>
                 )}
@@ -171,7 +171,7 @@ export default function ActivityA() {
 
             {/* Absent zone */}
             <div
-              className={`drop-zone absent flex-1 min-h-40 ${overZone === "absent" ? "over" : ""}`}
+              className={`drop-zone absent min-h-40 ${overZone === "absent" ? "over" : ""}`}
               onDragOver={(e) => { e.preventDefault(); setOverZone("absent"); }}
               onDragLeave={() => setOverZone(null)}
               onDrop={() => handleDrop("absent")}
@@ -185,24 +185,24 @@ export default function ActivityA() {
                   {inZone("absent").length}
                 </span>
               </h2>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto guild-scroll pr-1">
                 {inZone("absent").map(({ id }) => {
                   const m = getMember(id);
                   return (
                     <div
                       key={id}
-                      className="draggable-item animate-pop"
+                      className="draggable-item animate-pop whitespace-nowrap"
                       style={{ background: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)", color: "hsl(28 50% 14%)" }}
                       draggable
                       onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}
                     >
-                      <span>{m.avatar}</span> {m.name}
+                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate">{m.name}</span>
                     </div>
                   );
                 })}
                 {inZone("absent").length === 0 && (
-                  <p className="w-full text-center py-4 text-sm" style={{ color: "hsl(0 80% 50%)" }}>
+                  <p className="col-span-2 text-center py-4 text-sm" style={{ color: "hsl(0 80% 50%)" }}>
                     ⬅️ Seret anggota izin/sakit ke sini
                   </p>
                 )}
