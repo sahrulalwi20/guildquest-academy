@@ -12,7 +12,7 @@ const missionDefs = [
 ];
 
 export default function Dashboard() {
-  const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dungeonLog, completedMissions, completedCount } = useXP();
+  const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
   const { students } = useGameData();
   const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
@@ -60,18 +60,44 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Boss HP mini display */}
-        <div className="animate-slide-up rounded-2xl p-4 border-2" style={{ animationDelay: "0.18s", background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">🐲</span>
-            <div className="flex-1">
-              <div className="flex justify-between text-xs font-bold mb-1">
-                <span style={{ color: "hsl(0 80% 70%)" }}>Boss HP</span>
-                <span style={{ color: "hsl(0 80% 70%)" }}>{bossHP}/{bossMaxHP}</span>
+        {/* Daily Monster + Boss HP */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-slide-up" style={{ animationDelay: "0.18s" }}>
+          {/* Daily monster */}
+          <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))", borderColor: "hsl(270 40% 40%)" }}>
+            <div className="flex items-center gap-3">
+              <span className="text-3xl">{dailyBossHP <= 0 ? "💀" : "👹"}</span>
+              <div className="flex-1">
+                <div className="flex justify-between text-xs font-bold mb-1">
+                  <span style={{ color: "hsl(270 60% 70%)" }}>Monster Harian</span>
+                  <span style={{ color: "hsl(270 60% 70%)" }}>{dailyBossHP}/{dailyBossMaxHP}</span>
+                </div>
+                <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)" }}>
+                  <div className="h-full rounded-full transition-all duration-700"
+                    style={{ width: `${(dailyBossHP / dailyBossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
+                </div>
+                <p className="text-xs mt-1 font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
+                  ⚡ Akumulasi: {accumulatedDamage} dmg
+                </p>
               </div>
-              <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
-                <div className="h-full rounded-full transition-all duration-700"
-                  style={{ width: `${(bossHP / bossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+            </div>
+          </div>
+
+          {/* Weekly boss */}
+          <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
+            <div className="flex items-center gap-3">
+              <span className="text-3xl">🐲</span>
+              <div className="flex-1">
+                <div className="flex justify-between text-xs font-bold mb-1">
+                  <span style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
+                  <span style={{ color: "hsl(0 80% 70%)" }}>{bossHP}/{bossMaxHP}</span>
+                </div>
+                <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
+                  <div className="h-full rounded-full transition-all duration-700"
+                    style={{ width: `${(bossHP / bossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+                </div>
+                <p className="text-xs mt-1 font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
+                  {isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Reset setiap Senin"}
+                </p>
               </div>
             </div>
           </div>

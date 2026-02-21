@@ -23,6 +23,21 @@ const questFields: QuestField[] = [
   { id: "note", before: "Catatan khusus dari Ketua Guild:", placeholder: "Catatan tambahan (opsional)", after: "" },
 ];
 
+const dailyMonsters = [
+  { name: "Slime Kemalasan", emoji: "🟢", color: "hsl(148 60% 40%)" },   // Mon
+  { name: "Goblin Gaduh", emoji: "👺", color: "hsl(28 80% 50%)" },       // Tue
+  { name: "Skeleton Lupa PR", emoji: "💀", color: "hsl(0 0% 60%)" },     // Wed
+  { name: "Bat Ngantuk", emoji: "🦇", color: "hsl(270 40% 50%)" },       // Thu
+  { name: "Ghost Bolos", emoji: "👻", color: "hsl(200 40% 70%)" },       // Fri
+  { name: "🐲 Boss Mingguan", emoji: "🐲", color: "hsl(0 80% 50%)" },   // Sat (boss day)
+  { name: "Hari Istirahat", emoji: "😴", color: "hsl(43 50% 60%)" },     // Sun
+];
+
+function getDailyMonster() {
+  const day = new Date().getDay(); // 0=Sun, 6=Sat
+  return { ...dailyMonsters[day === 0 ? 6 : day - 1], dayIndex: day };
+}
+
 export default function ActivityC() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [showSuccess, setShowSuccess] = useState(false);
@@ -36,25 +51,23 @@ export default function ActivityC() {
   const requiredFields = questFields.filter((f) => f.id !== "note");
   const allFilled = requiredFields.every((f) => values[f.id]?.trim());
 
-  const { addXP, bossHP, bossMaxHP, damageBoss } = useXP();
+  const { addXP, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, damageDailyBoss, isSaturday } = useXP();
   const { saveQuest } = useGameData();
 
-  const hpPercent = (bossHP / bossMaxHP) * 100;
-  const hpColor = hpPercent > 50 ? "hsl(0 80% 50%)" : hpPercent > 25 ? "hsl(43 96% 50%)" : "hsl(0 90% 40%)";
+  const dailyMonster = getDailyMonster();
+  const dailyHpPercent = (dailyBossHP / dailyBossMaxHP) * 100;
+  const bossHpPercent = (bossHP / bossMaxHP) * 100;
 
   const handleSubmit = () => {
     if (!allFilled) return;
     saveQuest(values);
 
-    // Damage from avg score
     const avgVal = parseInt(values.avg) || 0;
     const damage = Math.min(Math.max(avgVal, 0), 100);
     setLastDamage(damage);
 
-    // Boss damage
-    damageBoss(damage);
+    damageDailyBoss(damage);
 
-    // Critical hit effect
     setShaking(true);
     setShowCritical(true);
     setTimeout(() => setShaking(false), 600);
@@ -80,37 +93,36 @@ export default function ActivityC() {
             Laporan Quest Harian
           </h1>
           <p className="text-base" style={{ color: "hsl(28 30% 40%)" }}>
-            Lengkapi laporan misi dan serang Monster Boss! ⚔️
+            Kalahkan monster harian dan kumpulkan damage untuk Boss Mingguan! ⚔️
           </p>
         </div>
 
-        {/* Boss Monster Section */}
-        <div className={`rounded-3xl border-2 p-6 mb-8 text-center ${shaking ? "animate-shake" : ""}`}
+        {/* Daily Monster Section */}
+        <div className={`rounded-3xl border-2 p-6 mb-6 text-center ${shaking ? "animate-shake" : ""}`}
           style={{
-            background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))",
-            borderColor: "hsl(0 60% 40%)",
-            boxShadow: "0 8px 40px hsl(0 60% 20% / 0.3)",
+            background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))",
+            borderColor: `${dailyMonster.color}88`,
+            boxShadow: `0 8px 40px ${dailyMonster.color}22`,
           }}>
-          <h2 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(0 80% 65%)" }}>
-            🐲 Monster Boss Mingguan
+          <h2 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: dailyMonster.color }}>
+            {dailyMonster.emoji} Monster Harian: {dailyMonster.name}
           </h2>
-          <div className="text-7xl mb-4" style={{ filter: bossHP <= 0 ? "grayscale(1) opacity(0.4)" : "none" }}>
-            {bossHP <= 0 ? "💀" : "🐲"}
+          <div className="text-7xl mb-4" style={{ filter: dailyBossHP <= 0 ? "grayscale(1) opacity(0.4)" : "none" }}>
+            {dailyBossHP <= 0 ? "💀" : dailyMonster.emoji}
           </div>
 
-          {/* HP Bar */}
+          {/* Daily HP Bar */}
           <div className="max-w-sm mx-auto">
             <div className="flex justify-between text-xs font-bold mb-1">
-              <span style={{ color: "hsl(0 80% 70%)" }}>HP</span>
-              <span style={{ color: "hsl(0 80% 70%)" }}>{bossHP} / {bossMaxHP}</span>
+              <span style={{ color: dailyMonster.color }}>HP</span>
+              <span style={{ color: dailyMonster.color }}>{dailyBossHP} / {dailyBossMaxHP}</span>
             </div>
-            <div className="w-full h-5 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)", border: "2px solid hsl(0 40% 35%)" }}>
+            <div className="w-full h-5 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)", border: `2px solid ${dailyMonster.color}44` }}>
               <div className="h-full rounded-full transition-all duration-700"
-                style={{ width: `${hpPercent}%`, background: `linear-gradient(90deg, ${hpColor}, hsl(0 80% 60%))`, boxShadow: `0 0 10px ${hpColor}` }} />
+                style={{ width: `${dailyHpPercent}%`, background: `linear-gradient(90deg, ${dailyMonster.color}, ${dailyMonster.color}cc)`, boxShadow: `0 0 10px ${dailyMonster.color}` }} />
             </div>
           </div>
 
-          {/* Critical hit text */}
           {showCritical && (
             <div className="mt-4 animate-bounce-in">
               <span className="text-2xl font-black" style={{ color: "hsl(43 96% 50%)", textShadow: "0 0 20px hsl(43 96% 50% / 0.5)" }}>
@@ -119,11 +131,44 @@ export default function ActivityC() {
             </div>
           )}
 
-          {bossHP <= 0 && (
+          {dailyBossHP <= 0 && (
             <p className="mt-3 text-sm font-bold" style={{ color: "hsl(148 60% 60%)" }}>
-              🏆 Monster telah dikalahkan! Guild menang!
+              🏆 Monster harian dikalahkan! Damage terakumulasi!
             </p>
           )}
+        </div>
+
+        {/* Accumulated Damage + Weekly Boss Preview */}
+        <div className="rounded-2xl border-2 p-4 mb-8"
+          style={{
+            background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(0 20% 18%))",
+            borderColor: "hsl(0 40% 35%)",
+          }}>
+          <div className="flex items-center gap-4">
+            <span className="text-4xl">🐲</span>
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>
+                  Boss Mingguan
+                </span>
+                <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>
+                  HP: {bossHP} / {bossMaxHP}
+                </span>
+              </div>
+              <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
+                <div className="h-full rounded-full transition-all duration-700"
+                  style={{ width: `${bossHpPercent}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+              </div>
+              <div className="flex justify-between mt-2">
+                <span className="text-xs font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
+                  ⚡ Akumulasi Damage: {accumulatedDamage}
+                </span>
+                <span className="text-xs font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(270 30% 60%)" }}>
+                  {isSaturday ? "🔥 Hari Sabtu — Serang Boss!" : "📅 Damage dikirim hari Sabtu"}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Scroll/Parchment form */}
@@ -142,7 +187,7 @@ export default function ActivityC() {
                 📜 Gulungan Quest Harian
               </p>
               <p className="text-xs font-semibold" style={{ color: "hsl(28 50% 20%)" }}>
-                Isi semua kolom lalu serang boss!
+                Isi semua kolom lalu serang monster!
               </p>
             </div>
           </div>
@@ -192,7 +237,7 @@ export default function ActivityC() {
                 </button>
                 <button onClick={handleSubmit} disabled={!allFilled || submitted}
                   className="btn-gold text-sm px-6 py-2 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
-                  <Swords className="w-4 h-4" /> Serang Boss!
+                  <Swords className="w-4 h-4" /> Serang Monster!
                 </button>
               </div>
             </div>
@@ -213,7 +258,10 @@ export default function ActivityC() {
               </div>
             ))}
             <p className="mt-3 text-sm font-bold" style={{ color: "hsl(0 80% 50%)" }}>
-              ⚔️ Damage ke Boss: -{lastDamage} HP
+              ⚔️ Damage ke {dailyMonster.name}: -{lastDamage} HP
+            </p>
+            <p className="mt-1 text-sm font-bold" style={{ color: "hsl(43 96% 50%)" }}>
+              ⚡ Total akumulasi damage: {accumulatedDamage}
             </p>
           </div>
         )}
@@ -223,7 +271,7 @@ export default function ActivityC() {
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
         title="Quest Terkumpul! 📜⚔️"
-        message={`Laporan diserahkan dan Boss terkena ${lastDamage} damage! Kerja luar biasa!`}
+        message={`Laporan diserahkan! ${dailyMonster.name} terkena ${lastDamage} damage! Akumulasi: ${accumulatedDamage}`}
         xp={50}
       />
 
