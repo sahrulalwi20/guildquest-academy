@@ -21,32 +21,56 @@ export default function ActivityA() {
   const [dragId, setDragId] = useState<number | null>(null);
   const [overZone, setOverZone] = useState<Zone | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showBonus, setShowBonus] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [xpPopups, setXpPopups] = useState<{ id: number; key: number }[]>([]);
 
   const getMember = (id: number) => students.find((m) => m.id === id)!;
   const inZone = (zone: Zone) => members.filter((m) => m.zone === zone);
 
+  const { addXP } = useXP();
+
   const handleDrop = (zone: Zone) => {
-    if (dragId === null) return;
+    if (dragId === null || submitted) return;
+    const prevZone = members.find((m) => m.id === dragId)?.zone;
     setMembers((prev) => prev.map((m) => (m.id === dragId ? { ...m, zone } : m)));
+
+    // +10 XP when dragging TO present (not if already present)
+    if (zone === "present" && prevZone !== "present") {
+      addXP(null, 10);
+      setXpPopups((prev) => [...prev, { id: dragId, key: Date.now() }]);
+      setTimeout(() => setXpPopups((prev) => prev.slice(1)), 1200);
+    }
+
     setDragId(null);
     setOverZone(null);
   };
 
   const allAssigned = members.every((m) => m.zone !== "unassigned");
 
-  const { addXP } = useXP();
-
   const handleSubmit = () => {
-    if (!allAssigned) return;
+    if (!allAssigned || submitted) return;
     const present = inZone("present").map((m) => m.id);
     const absent = inZone("absent").map((m) => m.id);
     saveAttendance(present, absent);
     addXP("absensi", 30);
+    setSubmitted(true);
+
+    // Bonus if all present
+    if (absent.length === 0 && present.length === students.length) {
+      setTimeout(() => {
+        addXP(null, 50);
+        setShowBonus(true);
+        setTimeout(() => setShowBonus(false), 3000);
+      }, 600);
+    }
+
     setShowSuccess(true);
   };
 
   const handleReset = () => {
     setMembers(students.map((m) => ({ id: m.id, zone: "unassigned" as Zone })));
+    setSubmitted(false);
   };
 
   return (
@@ -61,6 +85,9 @@ export default function ActivityA() {
           <p className="text-base" style={{ color: "hsl(28 30% 40%)" }}>
             Seret nama anggota ke kotak yang sesuai, Petualang! 🐉
           </p>
+          <p className="text-xs mt-1 font-semibold" style={{ color: "hsl(148 60% 38%)" }}>
+            +10 XP setiap anggota masuk zona Hadir!
+          </p>
           <div className="flex items-center justify-center gap-4 mt-3">
             <span className="badge-gold">{inZone("present").length} Hadir</span>
             <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
@@ -73,6 +100,28 @@ export default function ActivityA() {
             </span>
           </div>
         </div>
+
+        {/* XP popups */}
+        {xpPopups.map((p) => (
+          <div key={p.key} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-fade-in pointer-events-none"
+            style={{ animation: "floatUp 1.2s ease-out forwards" }}>
+            <span className="text-lg font-black" style={{ color: "hsl(43 96% 50%)", textShadow: "0 2px 8px hsl(28 50% 10% / 0.5)" }}>+10 XP ⚡</span>
+          </div>
+        ))}
+
+        {/* Bonus popup */}
+        {showBonus && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+            <div className="animate-bounce-in rounded-3xl p-8 text-center"
+              style={{ background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 38%))", boxShadow: "0 0 60px hsl(43 96% 50% / 0.6)" }}>
+              <div className="text-5xl mb-3">🏆</div>
+              <h2 className="text-2xl font-black mb-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 10%)" }}>
+                Bonus Ketahanan Guild!
+              </h2>
+              <p className="text-lg font-bold" style={{ color: "hsl(28 50% 14%)" }}>+50 XP Bonus! Semua anggota hadir! 🎉</p>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Unassigned pool */}
@@ -91,7 +140,7 @@ export default function ActivityA() {
                   {inZone("unassigned").map(({ id }) => {
                     const m = getMember(id);
                     return (
-                      <div key={id} className="draggable-item" draggable
+                      <div key={id} className="draggable-item" draggable={!submitted}
                         onDragStart={() => setDragId(id)}
                         onDragEnd={() => { setDragId(null); setOverZone(null); }}>
                         <span className="text-xl">{m.avatar}</span>
@@ -129,7 +178,7 @@ export default function ActivityA() {
                   return (
                     <div key={id} className="draggable-item animate-pop whitespace-nowrap"
                       style={{ background: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)", color: "hsl(28 50% 14%)" }}
-                      draggable onDragStart={() => setDragId(id)}
+                      draggable={!submitted} onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
                       <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
                       <RoleBadge role={m.role} size="xs" />
@@ -164,7 +213,7 @@ export default function ActivityA() {
                   return (
                     <div key={id} className="draggable-item animate-pop whitespace-nowrap"
                       style={{ background: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)", color: "hsl(28 50% 14%)" }}
-                      draggable onDragStart={() => setDragId(id)}
+                      draggable={!submitted} onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
                       <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
                       <RoleBadge role={m.role} size="xs" />
@@ -186,13 +235,13 @@ export default function ActivityA() {
           <button onClick={handleReset} className="btn-royal flex items-center gap-2">
             <RotateCcw className="w-4 h-4" /> Reset
           </button>
-          <button onClick={handleSubmit} disabled={!allAssigned}
+          <button onClick={handleSubmit} disabled={!allAssigned || submitted}
             className="btn-gold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:transform-none">
             ✅ Selesaikan Absensi
           </button>
         </div>
 
-        {!allAssigned && (
+        {!allAssigned && !submitted && (
           <p className="text-center mt-3 text-sm" style={{ color: "hsl(0 80% 50%)" }}>
             ⚠️ Masih ada {inZone("unassigned").length} anggota yang belum dimasukkan!
           </p>
@@ -206,6 +255,13 @@ export default function ActivityA() {
         message={`${inZone("present").length} anggota hadir, ${inZone("absent").length} sedang misi luar. Kerja bagus, Petualang!`}
         xp={30}
       />
+
+      <style>{`
+        @keyframes floatUp {
+          0% { opacity: 1; transform: translate(-50%, 0); }
+          100% { opacity: 0; transform: translate(-50%, -60px); }
+        }
+      `}</style>
     </div>
   );
 }
