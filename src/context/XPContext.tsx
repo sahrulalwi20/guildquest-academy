@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useRef, ReactNode } from "react";
+import { playCoinSound, playFanfare, playLevelUp } from "@/lib/sounds";
 
 interface CompletedMissions {
   absensi: boolean;
@@ -14,6 +15,8 @@ interface XPContextType {
   completedCount: number;
   addXP: (mission: keyof CompletedMissions, xp: number) => void;
   resetAll: () => void;
+  justLeveledUp: boolean;
+  clearLevelUp: () => void;
 }
 
 const XP_PER_LEVEL = 500;
@@ -27,6 +30,8 @@ export function XPProvider({ children }: { children: ReactNode }) {
     piket: false,
     quest: false,
   });
+  const [justLeveledUp, setJustLeveledUp] = useState(false);
+  const prevLevelRef = useRef(Math.floor(320 / XP_PER_LEVEL) + 1);
 
   const level = Math.floor(totalXP / XP_PER_LEVEL) + 1;
   const maxXP = level * XP_PER_LEVEL;
@@ -34,19 +39,40 @@ export function XPProvider({ children }: { children: ReactNode }) {
 
   const addXP = useCallback((mission: keyof CompletedMissions, xp: number) => {
     setCompletedMissions((prev) => {
-      if (prev[mission]) return prev; // already completed
+      if (prev[mission]) return prev;
       return { ...prev, [mission]: true };
     });
-    setTotalXP((prev) => prev + xp);
+    setTotalXP((prev) => {
+      const newXP = prev + xp;
+      const oldLevel = Math.floor(prev / XP_PER_LEVEL) + 1;
+      const newLevel = Math.floor(newXP / XP_PER_LEVEL) + 1;
+
+      // Play sounds
+      playCoinSound();
+      setTimeout(() => playFanfare(), 200);
+
+      if (newLevel > oldLevel) {
+        setTimeout(() => {
+          playLevelUp();
+          setJustLeveledUp(true);
+        }, 800);
+      }
+
+      return newXP;
+    });
   }, []);
+
+  const clearLevelUp = useCallback(() => setJustLeveledUp(false), []);
 
   const resetAll = useCallback(() => {
     setTotalXP(320);
+    prevLevelRef.current = 1;
     setCompletedMissions({ absensi: false, piket: false, quest: false });
+    setJustLeveledUp(false);
   }, []);
 
   return (
-    <XPContext.Provider value={{ totalXP, level, maxXP, completedMissions, completedCount, addXP, resetAll }}>
+    <XPContext.Provider value={{ totalXP, level, maxXP, completedMissions, completedCount, addXP, resetAll, justLeveledUp, clearLevelUp }}>
       {children}
     </XPContext.Provider>
   );
