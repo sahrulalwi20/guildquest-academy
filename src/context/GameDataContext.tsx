@@ -108,8 +108,9 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
 
   const addStudent = useCallback(async (name: string, role: RPGRole = "DPS") => {
     const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+    const maxOrder = students.length > 0 ? Math.max(...students.map(s => s.id)) : 0;
     const { data } = await supabase.from("students").insert({
-      name, avatar, role, sort_order: Date.now(),
+      name, avatar, role, sort_order: maxOrder + 1,
     }).select().single();
     if (data) {
       setStudentsState((prev) => [...prev, { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole }]);
