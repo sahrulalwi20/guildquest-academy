@@ -197,7 +197,7 @@ function PengaturanSiswa() {
     setEditName("");
   };
 
-  const getRoleInfo = (role: RPGRole) => RPG_ROLES.find((r) => r.value === role)!;
+  const getRoleInfo = (role: RPGRole) => RPG_ROLES.find((r) => r.value === role) || RPG_ROLES[2]; // fallback to DPS
 
   // Role stats
   const roleCounts = RPG_ROLES.map((r) => ({
