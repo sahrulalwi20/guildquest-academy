@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       game_state: {
         Row: {
+          accumulated_damage: number
           attendance_absent: number[] | null
           attendance_present: number[] | null
           attendance_timestamp: string | null
@@ -23,8 +24,12 @@ export type Database = {
           completed_absensi: boolean
           completed_piket: boolean
           completed_quest: boolean
+          daily_boss_hp: number
+          daily_boss_max_hp: number
           gold: number
           id: number
+          last_daily_reset: string
+          last_weekly_reset: string
           piket_connections: Json | null
           piket_timestamp: string | null
           quest_answers: Json | null
@@ -33,6 +38,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          accumulated_damage?: number
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
@@ -40,8 +46,12 @@ export type Database = {
           completed_absensi?: boolean
           completed_piket?: boolean
           completed_quest?: boolean
+          daily_boss_hp?: number
+          daily_boss_max_hp?: number
           gold?: number
           id?: number
+          last_daily_reset?: string
+          last_weekly_reset?: string
           piket_connections?: Json | null
           piket_timestamp?: string | null
           quest_answers?: Json | null
@@ -50,6 +60,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accumulated_damage?: number
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
@@ -57,8 +68,12 @@ export type Database = {
           completed_absensi?: boolean
           completed_piket?: boolean
           completed_quest?: boolean
+          daily_boss_hp?: number
+          daily_boss_max_hp?: number
           gold?: number
           id?: number
+          last_daily_reset?: string
+          last_weekly_reset?: string
           piket_connections?: Json | null
           piket_timestamp?: string | null
           quest_answers?: Json | null
