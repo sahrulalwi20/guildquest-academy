@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import SuccessModal from "@/components/SuccessModal";
+import { useXP } from "@/context/XPContext";
 import { RotateCcw } from "lucide-react";
 
 const tasks = [
@@ -94,6 +95,13 @@ export default function ActivityB() {
   }, [handleMouseMove, handleMouseUp]);
 
   const allConnected = connections.length === tasks.length;
+  const { addXP } = useXP();
+
+  const handleSubmit = () => {
+    if (!allConnected) return;
+    addXP("piket", 25);
+    setShowSuccess(true);
+  };
 
   return (
     <div className="min-h-screen py-10">
@@ -227,7 +235,7 @@ export default function ActivityB() {
             <RotateCcw className="w-4 h-4" /> Reset
           </button>
           <button
-            onClick={() => allConnected && setShowSuccess(true)}
+            onClick={handleSubmit}
             disabled={!allConnected}
             className="btn-gold disabled:opacity-40 disabled:cursor-not-allowed"
           >

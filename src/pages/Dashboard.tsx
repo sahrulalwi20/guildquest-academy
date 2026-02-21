@@ -1,11 +1,12 @@
 import XPBar from "@/components/XPBar";
+import { useXP } from "@/context/XPContext";
 import { Link } from "react-router-dom";
 import { ChevronRight, Shield, Clock, Users, Sparkles } from "lucide-react";
 
-const missions = [
-  { icon: "📋", label: "Absensi Hari Ini", status: "Belum Selesai", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
-  { icon: "🧹", label: "Jadwal Piket", status: "Belum Selesai", xp: 25, to: "/piket", color: "hsl(148 60% 38%)" },
-  { icon: "📜", label: "Laporan Quest", status: "Belum Selesai", xp: 50, to: "/quest", color: "hsl(43 96% 45%)" },
+const missionDefs = [
+  { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
+  { key: "piket" as const, icon: "🧹", label: "Jadwal Piket", xp: 25, to: "/piket", color: "hsl(148 60% 38%)" },
+  { key: "quest" as const, icon: "📜", label: "Laporan Quest", xp: 50, to: "/quest", color: "hsl(43 96% 45%)" },
 ];
 
 const members = [
@@ -16,9 +17,15 @@ const members = [
 ];
 
 export default function Dashboard() {
-  const currentXP = 320;
-  const maxXP = 500;
-  const level = 3;
+  const { totalXP, level, maxXP, completedMissions, completedCount } = useXP();
+  const currentXP = totalXP % 500 || (totalXP > 0 ? 500 : 0);
+  const activeMissions = 3 - completedCount;
+
+  const missions = missionDefs.map((m) => ({
+    ...m,
+    status: completedMissions[m.key] ? "Selesai ✅" : "Belum Selesai",
+    done: completedMissions[m.key],
+  }));
 
   return (
     <div className="min-h-screen py-10">
@@ -34,7 +41,7 @@ export default function Dashboard() {
 
         {/* XP Bar prominent */}
         <div className="animate-slide-up" style={{ animationDelay: "0.1s" }}>
-          <XPBar level={level} currentXP={currentXP} maxXP={maxXP} guildName="Kelas Pahlawan" />
+          <XPBar level={level} currentXP={currentXP} maxXP={500} guildName="Kelas Pahlawan" />
         </div>
 
         {/* Stats row */}
@@ -42,8 +49,8 @@ export default function Dashboard() {
           {[
             { icon: <Users className="w-5 h-5" />, value: "19", label: "Anggota", color: "hsl(218 75% 52%)" },
             { icon: <Shield className="w-5 h-5" />, value: `${level}`, label: "Level Guild", color: "hsl(43 96% 45%)" },
-            { icon: <Sparkles className="w-5 h-5" />, value: "0", label: "Misi Selesai", color: "hsl(148 60% 38%)" },
-            { icon: <Clock className="w-5 h-5" />, value: "3", label: "Misi Aktif", color: "hsl(0 80% 55%)" },
+            { icon: <Sparkles className="w-5 h-5" />, value: `${completedCount}`, label: "Misi Selesai", color: "hsl(148 60% 38%)" },
+            { icon: <Clock className="w-5 h-5" />, value: `${activeMissions}`, label: "Misi Aktif", color: "hsl(0 80% 55%)" },
           ].map((stat, i) => (
             <div
               key={i}
@@ -81,7 +88,10 @@ export default function Dashboard() {
                     <div className="flex items-center gap-2 mt-0.5">
                       <span
                         className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={{ background: "hsl(0 80% 55% / 0.12)", color: "hsl(0 80% 45%)" }}
+                        style={{
+                          background: m.done ? "hsl(148 60% 38% / 0.12)" : "hsl(0 80% 55% / 0.12)",
+                          color: m.done ? "hsl(148 60% 35%)" : "hsl(0 80% 45%)",
+                        }}
                       >
                         {m.status}
                       </span>

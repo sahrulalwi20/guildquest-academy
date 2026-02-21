@@ -1,5 +1,6 @@
 import { useState } from "react";
 import SuccessModal from "@/components/SuccessModal";
+import { useXP } from "@/context/XPContext";
 import { ScrollText, RotateCcw } from "lucide-react";
 
 interface QuestField {
@@ -31,8 +32,11 @@ export default function ActivityC() {
   const requiredFields = questFields.filter((f) => f.id !== "note");
   const allFilled = requiredFields.every((f) => values[f.id]?.trim());
 
+  const { addXP } = useXP();
+
   const handleSubmit = () => {
     if (!allFilled) return;
+    addXP("quest", 50);
     setSubmitted(true);
     setShowSuccess(true);
   };

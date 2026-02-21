@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import SuccessModal from "@/components/SuccessModal";
+import { useXP } from "@/context/XPContext";
 import { RotateCcw } from "lucide-react";
 
 const allMembers = [
@@ -51,8 +52,11 @@ export default function ActivityA() {
 
   const allAssigned = members.every((m) => m.zone !== "unassigned");
 
+  const { addXP } = useXP();
+
   const handleSubmit = () => {
     if (!allAssigned) return;
+    addXP("absensi", 30);
     setShowSuccess(true);
   };
 
