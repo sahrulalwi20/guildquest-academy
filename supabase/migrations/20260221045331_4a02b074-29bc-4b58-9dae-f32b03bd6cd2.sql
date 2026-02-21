@@ -1,0 +1,2 @@
+ALTER TABLE public.game_state ADD COLUMN IF NOT EXISTS gold integer NOT NULL DEFAULT 0;
+ALTER TABLE public.game_state ADD COLUMN IF NOT EXISTS boss_hp integer NOT NULL DEFAULT 1000;
