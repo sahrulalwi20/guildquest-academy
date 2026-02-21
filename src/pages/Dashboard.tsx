@@ -3,7 +3,7 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { Link } from "react-router-dom";
-import { ChevronRight, Shield, Clock, Users, Sparkles } from "lucide-react";
+import { ChevronRight, Shield, Clock, Users, Sparkles, Coins } from "lucide-react";
 
 const missionDefs = [
   { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
@@ -12,9 +12,9 @@ const missionDefs = [
 ];
 
 export default function Dashboard() {
-  const { totalXP, level, maxXP, completedMissions, completedCount } = useXP();
+  const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dungeonLog, completedMissions, completedCount } = useXP();
   const { students } = useGameData();
-  const currentXP = totalXP % 500 || (totalXP > 0 ? 500 : 0);
+  const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
 
   const missions = missionDefs.map((m) => ({
@@ -23,7 +23,6 @@ export default function Dashboard() {
     done: completedMissions[m.key],
   }));
 
-  // Show first 4 students as "top members"
   const topMembers = students.slice(0, 4);
 
   return (
@@ -40,14 +39,15 @@ export default function Dashboard() {
 
         {/* XP Bar */}
         <div className="animate-slide-up" style={{ animationDelay: "0.1s" }}>
-          <XPBar level={level} currentXP={currentXP} maxXP={500} guildName="Kelas Pahlawan" />
+          <XPBar level={level} currentXP={currentXP} maxXP={100} guildName="Kelas Pahlawan" />
         </div>
 
         {/* Stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 animate-slide-up" style={{ animationDelay: "0.15s" }}>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 animate-slide-up" style={{ animationDelay: "0.15s" }}>
           {[
             { icon: <Users className="w-5 h-5" />, value: `${students.length}`, label: "Anggota", color: "hsl(218 75% 52%)" },
             { icon: <Shield className="w-5 h-5" />, value: `${level}`, label: "Level Guild", color: "hsl(43 96% 45%)" },
+            { icon: <Coins className="w-5 h-5" />, value: `${gold}`, label: "Gold", color: "hsl(43 96% 50%)" },
             { icon: <Sparkles className="w-5 h-5" />, value: `${completedCount}`, label: "Misi Selesai", color: "hsl(148 60% 38%)" },
             { icon: <Clock className="w-5 h-5" />, value: `${activeMissions}`, label: "Misi Aktif", color: "hsl(0 80% 55%)" },
           ].map((stat, i) => (
@@ -58,6 +58,23 @@ export default function Dashboard() {
               <div className="text-xs font-semibold" style={{ color: "hsl(28 30% 45%)" }}>{stat.label}</div>
             </div>
           ))}
+        </div>
+
+        {/* Boss HP mini display */}
+        <div className="animate-slide-up rounded-2xl p-4 border-2" style={{ animationDelay: "0.18s", background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🐲</span>
+            <div className="flex-1">
+              <div className="flex justify-between text-xs font-bold mb-1">
+                <span style={{ color: "hsl(0 80% 70%)" }}>Boss HP</span>
+                <span style={{ color: "hsl(0 80% 70%)" }}>{bossHP}/{bossMaxHP}</span>
+              </div>
+              <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
+                <div className="h-full rounded-full transition-all duration-700"
+                  style={{ width: `${(bossHP / bossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Active missions */}
@@ -90,7 +107,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Top members with roles */}
+        {/* Top members */}
         <div className="animate-slide-up" style={{ animationDelay: "0.3s" }}>
           <h2 className="text-xl font-bold mb-4" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
             🌟 Anggota Unggulan
@@ -110,6 +127,16 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Dungeon Master Log */}
+        <div className="animate-slide-up rounded-2xl p-6 border-2" style={{ animationDelay: "0.35s", background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 25% 22%))", borderColor: "hsl(270 40% 35%)" }}>
+          <h2 className="text-lg font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(270 60% 75%)" }}>
+            🧙‍♂️ AI Dungeon Master — Log Petualangan
+          </h2>
+          <p className="text-sm leading-relaxed italic" style={{ color: "hsl(270 30% 80%)" }}>
+            "{dungeonLog}"
+          </p>
         </div>
       </div>
     </div>
