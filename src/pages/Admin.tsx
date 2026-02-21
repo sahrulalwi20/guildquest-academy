@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGameData } from "@/context/GameDataContext";
+import { useGameData, RPG_ROLES, type RPGRole } from "@/context/GameDataContext";
 import { useXP } from "@/context/XPContext";
 import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -171,49 +171,83 @@ function RekapQuest() {
 function PengaturanSiswa() {
   const { students, addStudent, removeStudent, updateStudent } = useGameData();
   const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState<RPGRole>("DPS");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] = useState<RPGRole>("DPS");
 
   const handleAdd = () => {
     if (!newName.trim()) return;
-    addStudent(newName.trim());
+    addStudent(newName.trim(), newRole);
     setNewName("");
+    setNewRole("DPS");
   };
 
-  const startEdit = (id: number, name: string) => {
+  const startEdit = (id: number, name: string, role: RPGRole) => {
     setEditingId(id);
     setEditName(name);
+    setEditRole(role);
   };
 
   const confirmEdit = () => {
     if (editingId !== null && editName.trim()) {
-      updateStudent(editingId, editName.trim());
+      updateStudent(editingId, { name: editName.trim(), role: editRole });
     }
     setEditingId(null);
     setEditName("");
   };
 
+  const getRoleInfo = (role: RPGRole) => RPG_ROLES.find((r) => r.value === role)!;
+
+  // Role stats
+  const roleCounts = RPG_ROLES.map((r) => ({
+    ...r,
+    count: students.filter((s) => s.role === r.value).length,
+  }));
+
   return (
     <div>
       <SectionHeader icon="⚙️" title="Pengaturan Siswa" />
 
-      <div className="flex items-center gap-2 rounded-xl px-3 py-2 mb-4"
-        style={{ background: "hsl(218 75% 52% / 0.06)", border: "1.5px solid hsl(218 75% 75%)" }}>
-        <span className="text-sm font-bold" style={{ color: "hsl(218 75% 40%)" }}>Jumlah siswa:</span>
-        <span className="text-lg font-black" style={{ color: "hsl(218 75% 35%)" }}>{students.length}</span>
+      {/* Stats row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div className="flex items-center gap-2 rounded-xl px-3 py-2"
+          style={{ background: "hsl(218 75% 52% / 0.06)", border: "1.5px solid hsl(218 75% 75%)" }}>
+          <span className="text-sm font-bold" style={{ color: "hsl(218 75% 40%)" }}>Total:</span>
+          <span className="text-lg font-black" style={{ color: "hsl(218 75% 35%)" }}>{students.length}</span>
+        </div>
+        {roleCounts.map((r) => (
+          <div key={r.value} className="flex items-center gap-2 rounded-xl px-3 py-2"
+            style={{ background: `${r.color}11`, border: `1.5px solid ${r.color}66` }}>
+            <span className="text-sm">{r.icon}</span>
+            <span className="text-xs font-bold" style={{ color: r.color }}>{r.label}: {r.count}</span>
+          </div>
+        ))}
       </div>
 
       {/* Add new student */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-6">
         <input
           type="text"
           placeholder="Nama siswa baru..."
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-          className="flex-1 rounded-xl px-4 py-2 text-sm font-semibold outline-none"
+          className="flex-1 min-w-40 rounded-xl px-4 py-2 text-sm font-semibold outline-none"
           style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }}
         />
+        <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid hsl(38 40% 80%)" }}>
+          {RPG_ROLES.map((r) => (
+            <button key={r.value} onClick={() => setNewRole(r.value)}
+              className="px-3 py-2 text-xs font-bold transition-all"
+              style={{
+                background: newRole === r.value ? r.color : "hsl(38 60% 96%)",
+                color: newRole === r.value ? "white" : "hsl(28 40% 40%)",
+              }}>
+              {r.icon} {r.label}
+            </button>
+          ))}
+        </div>
         <button onClick={handleAdd} className="btn-gold flex items-center gap-1 text-sm px-4 py-2">
           <Plus className="w-4 h-4" /> Tambah
         </button>
@@ -221,55 +255,75 @@ function PengaturanSiswa() {
 
       {/* Student list */}
       <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
-        {students.map((s, i) => (
-          <div key={s.id} className="flex items-center gap-3 rounded-xl px-4 py-2.5 transition-all"
-            style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
-            <span className="text-lg">{s.avatar}</span>
-            <span className="text-xs font-bold w-6 text-center rounded-full"
-              style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
+        {students.map((s, i) => {
+          const roleInfo = getRoleInfo(s.role);
+          return (
+            <div key={s.id} className="flex items-center gap-2 rounded-xl px-3 py-2.5 transition-all"
+              style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
+              <span className="text-lg">{s.avatar}</span>
+              <span className="text-xs font-bold w-6 text-center rounded-full"
+                style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
 
-            {editingId === s.id ? (
-              <input
-                type="text"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && confirmEdit()}
-                autoFocus
-                className="flex-1 rounded-lg px-2 py-1 text-sm font-semibold outline-none"
-                style={{ background: "hsl(43 96% 50% / 0.1)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(28 50% 18%)" }}
-              />
-            ) : (
-              <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
-            )}
-
-            <div className="flex gap-1">
               {editingId === s.id ? (
                 <>
-                  <button onClick={confirmEdit} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(148 60% 38%)" }}>
-                    <Check className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(0 80% 55%)" }}>
-                    <X className="w-4 h-4" />
-                  </button>
+                  <input type="text" value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && confirmEdit()}
+                    autoFocus
+                    className="flex-1 rounded-lg px-2 py-1 text-sm font-semibold outline-none min-w-0"
+                    style={{ background: "hsl(43 96% 50% / 0.1)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(28 50% 18%)" }}
+                  />
+                  <div className="flex rounded-lg overflow-hidden" style={{ border: "1.5px solid hsl(38 40% 80%)" }}>
+                    {RPG_ROLES.map((r) => (
+                      <button key={r.value} onClick={() => setEditRole(r.value)}
+                        className="px-2 py-1 text-xs font-bold transition-all"
+                        style={{
+                          background: editRole === r.value ? r.color : "transparent",
+                          color: editRole === r.value ? "white" : "hsl(28 40% 50%)",
+                        }}>
+                        {r.icon}
+                      </button>
+                    ))}
+                  </div>
                 </>
               ) : (
                 <>
-                  <button onClick={() => startEdit(s.id, s.name)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(218 75% 52%)" }}>
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => removeStudent(s.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <span className="flex-1 text-sm font-semibold min-w-0 truncate" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
+                    style={{ background: `${roleInfo.color}18`, border: `1.5px solid ${roleInfo.color}55`, color: roleInfo.color }}>
+                    {roleInfo.icon} {roleInfo.label}
+                  </span>
                 </>
               )}
+
+              <div className="flex gap-0.5 flex-shrink-0">
+                {editingId === s.id ? (
+                  <>
+                    <button onClick={confirmEdit} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(148 60% 38%)" }}>
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg transition-colors" style={{ color: "hsl(0 80% 55%)" }}>
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button onClick={() => startEdit(s.id, s.name, s.role)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(218 75% 52%)" }}>
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => removeStudent(s.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
-
 /* ── Reusable sub-components ── */
 function SectionHeader({ icon, title, timestamp }: { icon: string; title: string; timestamp?: string }) {
   return (

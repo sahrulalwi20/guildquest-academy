@@ -1,31 +1,40 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
 
+export type RPGRole = "Tank" | "Support" | "DPS";
+
+export const RPG_ROLES: { value: RPGRole; label: string; icon: string; color: string }[] = [
+  { value: "Tank", label: "Tank", icon: "🛡️", color: "hsl(218 75% 52%)" },
+  { value: "Support", label: "Support", icon: "💚", color: "hsl(148 60% 38%)" },
+  { value: "DPS", label: "DPS", icon: "⚔️", color: "hsl(0 80% 55%)" },
+];
+
 export interface Student {
   id: number;
   name: string;
   avatar: string;
+  role: RPGRole;
 }
 
 const DEFAULT_STUDENTS: Student[] = [
-  { id: 1, name: "Andi Pratama", avatar: "🧙" },
-  { id: 2, name: "Budi Santoso", avatar: "⚔️" },
-  { id: 3, name: "Citra Lestari", avatar: "🏹" },
-  { id: 4, name: "Dina Rahayu", avatar: "🛡️" },
-  { id: 5, name: "Eko Wahyudi", avatar: "🔮" },
-  { id: 6, name: "Fitri Handayani", avatar: "🌟" },
-  { id: 7, name: "Gilang Ramadhan", avatar: "🐉" },
-  { id: 8, name: "Hani Putri", avatar: "🌸" },
-  { id: 9, name: "Irwan Setiawan", avatar: "🦁" },
-  { id: 10, name: "Joko Prasetyo", avatar: "🦊" },
-  { id: 11, name: "Kartika Sari", avatar: "🌺" },
-  { id: 12, name: "Lukman Hakim", avatar: "🗡️" },
-  { id: 13, name: "Maya Anggraini", avatar: "🦋" },
-  { id: 14, name: "Nanda Putra", avatar: "🏰" },
-  { id: 15, name: "Octa Wulandari", avatar: "⚡" },
-  { id: 16, name: "Putra Wijaya", avatar: "🔥" },
-  { id: 17, name: "Qori Amalia", avatar: "🌙" },
-  { id: 18, name: "Reza Firmansyah", avatar: "🌊" },
-  { id: 19, name: "Sinta Dewi", avatar: "🦄" },
+  { id: 1, name: "Andi Pratama", avatar: "🧙", role: "DPS" },
+  { id: 2, name: "Budi Santoso", avatar: "⚔️", role: "Tank" },
+  { id: 3, name: "Citra Lestari", avatar: "🏹", role: "DPS" },
+  { id: 4, name: "Dina Rahayu", avatar: "🛡️", role: "Tank" },
+  { id: 5, name: "Eko Wahyudi", avatar: "🔮", role: "Support" },
+  { id: 6, name: "Fitri Handayani", avatar: "🌟", role: "Support" },
+  { id: 7, name: "Gilang Ramadhan", avatar: "🐉", role: "DPS" },
+  { id: 8, name: "Hani Putri", avatar: "🌸", role: "Support" },
+  { id: 9, name: "Irwan Setiawan", avatar: "🦁", role: "Tank" },
+  { id: 10, name: "Joko Prasetyo", avatar: "🦊", role: "DPS" },
+  { id: 11, name: "Kartika Sari", avatar: "🌺", role: "Support" },
+  { id: 12, name: "Lukman Hakim", avatar: "🗡️", role: "DPS" },
+  { id: 13, name: "Maya Anggraini", avatar: "🦋", role: "Support" },
+  { id: 14, name: "Nanda Putra", avatar: "🏰", role: "Tank" },
+  { id: 15, name: "Octa Wulandari", avatar: "⚡", role: "DPS" },
+  { id: 16, name: "Putra Wijaya", avatar: "🔥", role: "DPS" },
+  { id: 17, name: "Qori Amalia", avatar: "🌙", role: "Support" },
+  { id: 18, name: "Reza Firmansyah", avatar: "🌊", role: "Tank" },
+  { id: 19, name: "Sinta Dewi", avatar: "🦄", role: "Support" },
 ];
 
 const AVATARS = ["🧙", "⚔️", "🏹", "🛡️", "🔮", "🌟", "🐉", "🌸", "🦁", "🦊", "🌺", "🗡️", "🦋", "🏰", "⚡", "🔥", "🌙", "🌊", "🦄", "🐺", "🦅", "🐲", "🌿", "💎", "🎭"];
@@ -49,9 +58,9 @@ export interface QuestResult {
 interface GameDataContextType {
   students: Student[];
   setStudents: (students: Student[]) => void;
-  addStudent: (name: string) => void;
+  addStudent: (name: string, role?: RPGRole) => void;
   removeStudent: (id: number) => void;
-  updateStudent: (id: number, name: string) => void;
+  updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role">>) => void;
 
   attendanceResult: AttendanceResult | null;
   saveAttendance: (present: number[], absent: number[]) => void;
@@ -71,11 +80,11 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
 
-  const addStudent = useCallback((name: string) => {
+  const addStudent = useCallback((name: string, role: RPGRole = "DPS") => {
     setStudents((prev) => {
       const maxId = prev.reduce((max, s) => Math.max(max, s.id), 0);
       const avatar = AVATARS[prev.length % AVATARS.length];
-      return [...prev, { id: maxId + 1, name, avatar }];
+      return [...prev, { id: maxId + 1, name, avatar, role }];
     });
   }, []);
 
@@ -83,8 +92,8 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setStudents((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  const updateStudent = useCallback((id: number, name: string) => {
-    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, name } : s)));
+  const updateStudent = useCallback((id: number, updates: Partial<Pick<Student, "name" | "role">>) => {
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }, []);
 
   const saveAttendance = useCallback((present: number[], absent: number[]) => {
