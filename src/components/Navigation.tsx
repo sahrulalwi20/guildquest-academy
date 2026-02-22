@@ -8,7 +8,6 @@ const navItems = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
   { to: "/markas", label: "Markas", icon: Castle },
   { to: "/kreator", label: "Kreator", icon: User },
-  { to: "/penutup", label: "Penutup", icon: Heart },
   { to: "/admin", label: "Admin", icon: GraduationCap },
 ];
 
