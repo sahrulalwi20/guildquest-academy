@@ -103,7 +103,6 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        </div>
 
         {/* Active missions */}
         <div className="animate-slide-up" style={{ animationDelay: "0.2s" }}>
