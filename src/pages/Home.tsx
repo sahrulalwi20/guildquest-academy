@@ -1,10 +1,49 @@
 import guildHQ from "@/assets/guild-hq.png";
 import { Link } from "react-router-dom";
-import { Sword, Star, Shield, ChevronRight } from "lucide-react";
+import { Sword, Star, Shield, ChevronRight, Moon, Flag } from "lucide-react";
+import { useHoliday } from "@/context/HolidayContext";
 
 export default function Home() {
+  const { isOffDay, isSunday, isHoliday, offDayLabel, todayHoliday } = useHoliday();
+
   return (
     <div className="min-h-screen">
+      {/* Holiday Banner */}
+      {isOffDay && (
+        <div
+          className="relative overflow-hidden py-3 px-4 text-center font-bold text-sm sm:text-base animate-slide-up"
+          style={{
+            background: isHoliday
+              ? "linear-gradient(90deg, hsl(0 72% 25%), hsl(0 60% 35%), hsl(0 72% 25%))"
+              : "linear-gradient(90deg, hsl(248 50% 20%), hsl(248 45% 30%), hsl(248 50% 20%))",
+            color: "hsl(43 96% 80%)",
+            borderBottom: "2px solid hsl(43 96% 50% / 0.4)",
+          }}
+        >
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            {[...Array(8)].map((_, i) => (
+              <div
+                key={i}
+                className="absolute rounded-full animate-sparkle"
+                style={{
+                  width: Math.random() * 3 + 1.5 + "px",
+                  height: Math.random() * 3 + 1.5 + "px",
+                  background: "hsl(43 96% 80%)",
+                  top: Math.random() * 100 + "%",
+                  left: Math.random() * 100 + "%",
+                  animationDelay: Math.random() * 2 + "s",
+                  opacity: 0.5,
+                }}
+              />
+            ))}
+          </div>
+          <span className="relative z-10 flex items-center justify-center gap-2">
+            {isHoliday ? <Flag className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {offDayLabel}
+            <span className="opacity-70 ml-1 text-xs font-normal">— Misi tidak tersedia hari ini</span>
+          </span>
+        </div>
+      )}
       {/* Hero Section */}
       <section
         className="relative overflow-hidden"
