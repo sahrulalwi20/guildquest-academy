@@ -4,12 +4,13 @@ import { useHoliday } from "@/context/HolidayContext";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { getGenderAvatar } from "@/lib/avatar";
-import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X, Calendar } from "lucide-react";
+import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X, Calendar, Award, RotateCcw } from "lucide-react";
 
 const tabs = [
   { id: "absensi", label: "Rekap Absensi", icon: Users },
   { id: "piket", label: "Rekap Piket", icon: ClipboardList },
   { id: "quest", label: "Laporan Quest", icon: ScrollText },
+  { id: "nilai", label: "Nilai Siswa", icon: Award },
   { id: "settings", label: "Pengaturan Siswa", icon: Settings },
   { id: "holidays", label: "Pengaturan Libur", icon: Calendar },
 ] as const;
@@ -58,6 +59,7 @@ export default function Admin() {
           {activeTab === "absensi" && <RekapAbsensi />}
           {activeTab === "piket" && <RekapPiket />}
           {activeTab === "quest" && <RekapQuest />}
+          {activeTab === "nilai" && <NilaiSiswa />}
           {activeTab === "settings" && <PengaturanSiswa />}
           {activeTab === "holidays" && <PengaturanLibur />}
         </div>
@@ -165,6 +167,107 @@ function RekapQuest() {
             style={{ background: "hsl(43 96% 50% / 0.06)", border: "1px solid hsl(43 96% 70%)" }}>
             <span className="text-xs font-bold min-w-36" style={{ color: "hsl(43 96% 35%)" }}>{labels[key] || key}:</span>
             <span className="text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Nilai Siswa ── */
+function NilaiSiswa() {
+  const { students, studentScores, saveStudentScores, resetStudentScores } = useGameData();
+  const [localScores, setLocalScores] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    students.forEach((s) => {
+      init[String(s.id)] = studentScores[String(s.id)]?.toString() || "";
+    });
+    return init;
+  });
+  const [saved, setSaved] = useState(false);
+
+  const handleChange = (id: number, val: string) => {
+    const num = val.replace(/[^0-9]/g, "");
+    setLocalScores((prev) => ({ ...prev, [String(id)]: num }));
+    setSaved(false);
+  };
+
+  const handleSave = () => {
+    const scores: Record<string, number> = {};
+    Object.entries(localScores).forEach(([id, val]) => {
+      const n = parseInt(val);
+      if (!isNaN(n)) scores[id] = Math.min(Math.max(n, 0), 100);
+    });
+    saveStudentScores(scores);
+    setSaved(true);
+  };
+
+  const handleReset = () => {
+    const empty: Record<string, string> = {};
+    students.forEach((s) => { empty[String(s.id)] = ""; });
+    setLocalScores(empty);
+    resetStudentScores();
+    setSaved(false);
+  };
+
+  const filledCount = Object.values(localScores).filter((v) => v.trim()).length;
+  const totalDamage = Object.values(localScores).reduce((sum, v) => {
+    const n = parseInt(v);
+    return sum + (isNaN(n) ? 0 : Math.min(Math.max(n, 0), 100));
+  }, 0);
+
+  return (
+    <div>
+      <SectionHeader icon="📝" title="Input Nilai Siswa" />
+
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <div className="flex gap-3">
+          <div className="rounded-xl px-3 py-2 flex items-center gap-2"
+            style={{ background: "hsl(218 75% 52% / 0.08)", border: "1.5px solid hsl(218 75% 75%)" }}>
+            <span className="text-xs font-bold" style={{ color: "hsl(218 75% 40%)" }}>Terisi:</span>
+            <span className="text-sm font-black" style={{ color: "hsl(218 75% 35%)" }}>{filledCount}/{students.length}</span>
+          </div>
+          <div className="rounded-xl px-3 py-2 flex items-center gap-2"
+            style={{ background: "hsl(0 80% 55% / 0.08)", border: "1.5px solid hsl(0 80% 75%)" }}>
+            <span className="text-xs font-bold" style={{ color: "hsl(0 80% 45%)" }}>⚔️ Total Damage:</span>
+            <span className="text-sm font-black" style={{ color: "hsl(0 80% 50%)" }}>{totalDamage}</span>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={handleReset} className="btn-royal flex items-center gap-1 text-sm px-4 py-2">
+            <RotateCcw className="w-4 h-4" /> Reset
+          </button>
+          <button onClick={handleSave} className="btn-gold flex items-center gap-1 text-sm px-4 py-2">
+            <Check className="w-4 h-4" /> Simpan
+          </button>
+        </div>
+      </div>
+
+      {saved && (
+        <div className="rounded-xl px-4 py-2 mb-4 text-sm font-bold text-center animate-bounce-in"
+          style={{ background: "hsl(148 60% 38% / 0.1)", border: "1.5px solid hsl(148 60% 60%)", color: "hsl(148 60% 30%)" }}>
+          ✅ Nilai berhasil disimpan!
+        </div>
+      )}
+
+      <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
+        {students.map((s, i) => (
+          <div key={s.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5"
+            style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
+            <span className="text-lg">{getGenderAvatar(s.gender)}</span>
+            <span className="text-xs font-bold w-6 text-center rounded-full"
+              style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
+            <span className="flex-1 text-sm font-semibold min-w-0 truncate" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
+            <RoleBadge role={s.role} size="xs" />
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="0-100"
+              value={localScores[String(s.id)] || ""}
+              onChange={(e) => handleChange(s.id, e.target.value)}
+              className="w-20 rounded-lg px-3 py-1.5 text-sm font-bold text-center outline-none"
+              style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }}
+            />
           </div>
         ))}
       </div>

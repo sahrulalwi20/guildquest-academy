@@ -54,7 +54,7 @@ export default function ActivityC() {
   const allFilled = requiredFields.every((f) => values[f.id]?.trim());
 
   const { addXP, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, damageDailyBoss, isSaturday } = useXP();
-  const { saveQuest } = useGameData();
+  const { saveQuest, studentScores } = useGameData();
 
   const dailyMonster = getDailyMonster();
   const dailyHpPercent = (dailyBossHP / dailyBossMaxHP) * 100;
@@ -64,8 +64,9 @@ export default function ActivityC() {
     if (!allFilled) return;
     saveQuest(values);
 
-    const avgVal = parseInt(values.avg) || 0;
-    const damage = Math.min(Math.max(avgVal, 0), 100);
+    // Damage = sum of individual student scores
+    const totalScoreDamage = Object.values(studentScores).reduce((sum, v) => sum + (v || 0), 0);
+    const damage = totalScoreDamage > 0 ? totalScoreDamage : Math.min(Math.max(parseInt(values.avg) || 0, 0), 100);
     setLastDamage(damage);
 
     damageDailyBoss(damage);
