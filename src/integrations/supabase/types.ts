@@ -34,6 +34,7 @@ export type Database = {
           piket_timestamp: string | null
           quest_answers: Json | null
           quest_timestamp: string | null
+          student_scores: Json
           timezone: string
           total_xp: number
           updated_at: string
@@ -57,6 +58,7 @@ export type Database = {
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null
+          student_scores?: Json
           timezone?: string
           total_xp?: number
           updated_at?: string
@@ -80,6 +82,7 @@ export type Database = {
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null
+          student_scores?: Json
           timezone?: string
           total_xp?: number
           updated_at?: string

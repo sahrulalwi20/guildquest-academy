@@ -1,0 +1,1 @@
+ALTER TABLE public.game_state ADD COLUMN student_scores jsonb NOT NULL DEFAULT '{}'::jsonb;

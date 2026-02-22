@@ -35,6 +35,8 @@ export interface QuestResult {
   timestamp: string;
 }
 
+export type StudentScores = Record<string, number>; // studentId -> score
+
 interface GameDataContextType {
   students: Student[];
   setStudents: (students: Student[]) => void;
@@ -51,6 +53,10 @@ interface GameDataContextType {
 
   questResult: QuestResult | null;
   saveQuest: (answers: Record<string, string>) => void;
+
+  studentScores: StudentScores;
+  saveStudentScores: (scores: StudentScores) => void;
+  resetStudentScores: () => void;
 }
 
 const GameDataContext = createContext<GameDataContextType | null>(null);
@@ -60,6 +66,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [attendanceResult, setAttendanceResult] = useState<AttendanceResult | null>(null);
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
+  const [studentScores, setStudentScores] = useState<StudentScores>({});
   const [loading, setLoading] = useState(true);
 
   // Load initial data from DB
@@ -96,6 +103,9 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
             answers: gs.quest_answers || {},
             timestamp: gs.quest_timestamp,
           });
+        }
+        if (gs.student_scores) {
+          setStudentScores(gs.student_scores as StudentScores);
         }
       }
       setLoading(false);
@@ -162,6 +172,22 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setQuestResult({ answers, timestamp });
   }, []);
 
+  const saveStudentScores = useCallback(async (scores: StudentScores) => {
+    setStudentScores(scores);
+    await supabase.from("game_state").update({
+      student_scores: scores,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+  }, []);
+
+  const resetStudentScores = useCallback(async () => {
+    setStudentScores({});
+    await supabase.from("game_state").update({
+      student_scores: {},
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+  }, []);
+
   return (
     <GameDataContext.Provider
       value={{
@@ -169,6 +195,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         attendanceResult, saveAttendance,
         piketResult, savePiket,
         questResult, saveQuest,
+        studentScores, saveStudentScores, resetStudentScores,
       }}
     >
       {children}
