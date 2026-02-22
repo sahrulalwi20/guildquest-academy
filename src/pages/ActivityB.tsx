@@ -3,6 +3,7 @@ import SuccessModal from "@/components/SuccessModal";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
+import { getGenderAvatar } from "@/lib/avatar";
 import { RotateCcw } from "lucide-react";
 
 const tasks = [
@@ -20,7 +21,7 @@ interface GoldPopup { id: number; x: number; y: number }
 export default function ActivityB() {
   const { students } = useGameData();
   const names = useMemo(() => students.slice(0, 5).map((s, i) => ({
-    id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: s.avatar, role: s.role,
+    id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: getGenderAvatar(s.gender), role: s.role,
   })), [students]);
 
   const svgRef = useRef<SVGSVGElement>(null);

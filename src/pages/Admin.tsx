@@ -3,6 +3,7 @@ import { useGameData, RPG_ROLES, type RPGRole } from "@/context/GameDataContext"
 import { useHoliday } from "@/context/HolidayContext";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
+import { getGenderAvatar } from "@/lib/avatar";
 import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X, Calendar } from "lucide-react";
 
 const tabs = [
@@ -92,7 +93,7 @@ function RekapAbsensi() {
             {presentStudents.map((s) => (
               <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
                 style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
-                <span>{s.avatar}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
+                <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
               </div>
             ))}
           </div>
@@ -105,7 +106,7 @@ function RekapAbsensi() {
               {absentStudents.map((s) => (
                 <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
                   style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
-                  <span>{s.avatar}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
+                  <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
                 </div>
               ))}
             </div>
@@ -176,26 +177,30 @@ function PengaturanSiswa() {
   const { students, addStudent, removeStudent, updateStudent } = useGameData();
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState<RPGRole>("DPS");
+  const [newGender, setNewGender] = useState<"L" | "P">("L");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editRole, setEditRole] = useState<RPGRole>("DPS");
+  const [editGender, setEditGender] = useState<"L" | "P">("L");
 
   const handleAdd = () => {
     if (!newName.trim()) return;
-    addStudent(newName.trim(), newRole);
+    addStudent(newName.trim(), newRole, newGender);
     setNewName("");
     setNewRole("DPS");
+    setNewGender("L");
   };
 
-  const startEdit = (id: number, name: string, role: RPGRole) => {
+  const startEdit = (id: number, name: string, role: RPGRole, gender: "L" | "P") => {
     setEditingId(id);
     setEditName(name);
     setEditRole(role);
+    setEditGender(gender);
   };
 
   const confirmEdit = () => {
     if (editingId !== null && editName.trim()) {
-      updateStudent(editingId, { name: editName.trim(), role: editRole });
+      updateStudent(editingId, { name: editName.trim(), role: editRole, gender: editGender });
     }
     setEditingId(null);
     setEditName("");
@@ -241,6 +246,18 @@ function PengaturanSiswa() {
           style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }}
         />
         <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid hsl(38 40% 80%)" }}>
+          {([{ value: "L", label: "🤴 L" }, { value: "P", label: "👸 P" }] as const).map((g) => (
+            <button key={g.value} onClick={() => setNewGender(g.value)}
+              className="px-3 py-2 text-xs font-bold transition-all"
+              style={{
+                background: newGender === g.value ? "hsl(43 96% 50%)" : "hsl(38 60% 96%)",
+                color: newGender === g.value ? "white" : "hsl(28 40% 40%)",
+              }}>
+              {g.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid hsl(38 40% 80%)" }}>
           {RPG_ROLES.map((r) => (
             <button key={r.value} onClick={() => setNewRole(r.value)}
               className="px-3 py-2 text-xs font-bold transition-all"
@@ -264,7 +281,7 @@ function PengaturanSiswa() {
           return (
             <div key={s.id} className="flex items-center gap-2 rounded-xl px-3 py-2.5 transition-all"
               style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
-              <span className="text-lg">{s.avatar}</span>
+              <span className="text-lg">{getGenderAvatar(s.gender)}</span>
               <span className="text-xs font-bold w-6 text-center rounded-full"
                 style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
 
@@ -277,6 +294,18 @@ function PengaturanSiswa() {
                     className="flex-1 rounded-lg px-2 py-1 text-sm font-semibold outline-none min-w-0"
                     style={{ background: "hsl(43 96% 50% / 0.1)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(28 50% 18%)" }}
                   />
+                  <div className="flex rounded-lg overflow-hidden" style={{ border: "1.5px solid hsl(38 40% 80%)" }}>
+                    {([{ value: "L", label: "🤴" }, { value: "P", label: "👸" }] as const).map((g) => (
+                      <button key={g.value} onClick={() => setEditGender(g.value)}
+                        className="px-2 py-1 text-xs font-bold transition-all"
+                        style={{
+                          background: editGender === g.value ? "hsl(43 96% 50%)" : "transparent",
+                          color: editGender === g.value ? "white" : "hsl(28 40% 50%)",
+                        }}>
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
                   <div className="flex rounded-lg overflow-hidden" style={{ border: "1.5px solid hsl(38 40% 80%)" }}>
                     {RPG_ROLES.map((r) => (
                       <button key={r.value} onClick={() => setEditRole(r.value)}
@@ -312,7 +341,7 @@ function PengaturanSiswa() {
                   </>
                 ) : (
                   <>
-                    <button onClick={() => startEdit(s.id, s.name, s.role)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(218 75% 52%)" }}>
+                    <button onClick={() => startEdit(s.id, s.name, s.role, s.gender)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(218 75% 52%)" }}>
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => removeStudent(s.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>

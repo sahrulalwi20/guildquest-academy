@@ -1,0 +1,1 @@
+ALTER TABLE public.students ADD COLUMN gender text NOT NULL DEFAULT 'L' CHECK (gender IN ('L', 'P'));

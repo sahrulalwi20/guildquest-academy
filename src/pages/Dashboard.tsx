@@ -1,4 +1,5 @@
 import XPBar from "@/components/XPBar";
+import { getGenderAvatar } from "@/lib/avatar";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
@@ -167,7 +168,7 @@ export default function Dashboard() {
                 style={{ background: "linear-gradient(160deg, hsl(38 65% 98%), hsl(38 55% 90%))", borderColor: "hsl(38 40% 82%)", boxShadow: "0 2px 12px hsl(28 50% 14% / 0.08)" }}>
                 <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl mx-auto mb-2"
                   style={{ background: "hsl(43 96% 50% / 0.15)", border: "2px solid hsl(43 96% 50%)" }}>
-                  {m.avatar}
+                  {getGenderAvatar(m.gender)}
                 </div>
                 <p className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{m.name.split(" ")[0]}</p>
                 <div className="mt-1 flex justify-center">
