@@ -7,6 +7,8 @@ import { XPProvider } from "@/context/XPContext";
 import { GameDataProvider } from "@/context/GameDataContext";
 import Navigation from "@/components/Navigation";
 import BgmToggle from "@/components/BgmToggle";
+import { toast } from "@/hooks/use-toast";
+import { useEffect } from "react";
 import Home from "./pages/Home";
 import Guide from "./pages/Guide";
 import Dashboard from "./pages/Dashboard";
@@ -19,8 +21,15 @@ import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const isSunday = () => new Date().getDay() === 0;
-const SundayGuard = ({ children }: { children: React.ReactNode }) =>
-  isSunday() ? <Navigate to="/markas" replace /> : <>{children}</>;
+const SundayGuard = ({ children }: { children: React.ReactNode }) => {
+  const shouldRedirect = isSunday();
+  useEffect(() => {
+    if (shouldRedirect) {
+      toast({ title: "🌙 Hari Minggu — Libur Istirahat", description: "Misi tidak tersedia hari ini. Istirahat dulu, Petualang!" });
+    }
+  }, [shouldRedirect]);
+  return shouldRedirect ? <Navigate to="/markas" replace /> : <>{children}</>;
+};
 
 const queryClient = new QueryClient();
 
