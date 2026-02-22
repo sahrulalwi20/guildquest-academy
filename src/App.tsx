@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { XPProvider } from "@/context/XPContext";
 import { GameDataProvider } from "@/context/GameDataContext";
+import { HolidayProvider, useHoliday } from "@/context/HolidayContext";
 import Navigation from "@/components/Navigation";
 import BgmToggle from "@/components/BgmToggle";
 import { toast } from "@/hooks/use-toast";
@@ -20,18 +21,17 @@ import Closing from "./pages/Closing";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
-const isSunday = () => new Date().getDay() === 0;
-const SundayGuard = ({ children }: { children: React.ReactNode }) => {
-  const shouldRedirect = isSunday();
-  useEffect(() => {
-    if (shouldRedirect) {
-      toast({ title: "🌙 Hari Minggu — Libur Istirahat", description: "Misi tidak tersedia hari ini. Istirahat dulu, Petualang!" });
-    }
-  }, [shouldRedirect]);
-  return shouldRedirect ? <Navigate to="/markas" replace /> : <>{children}</>;
-};
-
 const queryClient = new QueryClient();
+
+function SundayGuard({ children }: { children: React.ReactNode }) {
+  const { isOffDay, offDayLabel } = useHoliday();
+  useEffect(() => {
+    if (isOffDay) {
+      toast({ title: offDayLabel || "🌙 Libur Istirahat", description: "Misi tidak tersedia hari ini. Istirahat dulu, Petualang!" });
+    }
+  }, [isOffDay, offDayLabel]);
+  return isOffDay ? <Navigate to="/markas" replace /> : <>{children}</>;
+}
 
 function AppLayout() {
   const location = useLocation();
@@ -64,11 +64,13 @@ const App = () => (
     <TooltipProvider>
       <GameDataProvider>
         <XPProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <AppLayout />
-          </BrowserRouter>
+          <HolidayProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <AppLayout />
+            </BrowserRouter>
+          </HolidayProvider>
         </XPProvider>
       </GameDataProvider>
     </TooltipProvider>

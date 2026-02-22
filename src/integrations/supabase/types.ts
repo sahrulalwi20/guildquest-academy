@@ -34,6 +34,7 @@ export type Database = {
           piket_timestamp: string | null
           quest_answers: Json | null
           quest_timestamp: string | null
+          timezone: string
           total_xp: number
           updated_at: string
         }
@@ -56,6 +57,7 @@ export type Database = {
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null
+          timezone?: string
           total_xp?: number
           updated_at?: string
         }
@@ -78,8 +80,30 @@ export type Database = {
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null
+          timezone?: string
           total_xp?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      holidays: {
+        Row: {
+          created_at: string
+          date: string
+          id: number
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: number
+          name: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: number
+          name?: string
         }
         Relationships: []
       }

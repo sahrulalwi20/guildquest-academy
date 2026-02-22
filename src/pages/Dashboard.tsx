@@ -2,6 +2,7 @@ import XPBar from "@/components/XPBar";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
+import { useHoliday } from "@/context/HolidayContext";
 import { Link } from "react-router-dom";
 import { ChevronRight, Shield, Clock, Users, Sparkles, Coins } from "lucide-react";
 
@@ -13,7 +14,7 @@ const missionDefs = [
 
 export default function Dashboard() {
   const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
-  const isSunday = new Date().getDay() === 0;
+  const { isOffDay, offDayLabel } = useHoliday();
   const { students } = useGameData();
   const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
@@ -62,11 +63,11 @@ export default function Dashboard() {
         </div>
 
         {/* Daily Monster + Boss HP */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 animate-slide-up ${isSunday ? "opacity-40 pointer-events-none" : ""}`} style={{ animationDelay: "0.18s" }}>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 animate-slide-up ${isOffDay ? "opacity-40 pointer-events-none" : ""}`} style={{ animationDelay: "0.18s" }}>
           {/* Daily monster */}
           <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))", borderColor: "hsl(270 40% 40%)" }}>
             <div className="flex items-center gap-3">
-              <span className="text-3xl">{isSunday ? "😴" : dailyBossHP <= 0 ? "💀" : "👹"}</span>
+              <span className="text-3xl">{isOffDay ? "😴" : dailyBossHP <= 0 ? "💀" : "👹"}</span>
               <div className="flex-1">
                 <div className="flex justify-between text-xs font-bold mb-1">
                   <span style={{ color: "hsl(270 60% 70%)" }}>Monster Harian</span>
@@ -77,7 +78,7 @@ export default function Dashboard() {
                     style={{ width: `${(dailyBossHP / dailyBossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
                 </div>
                 <p className="text-xs mt-1 font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
-                  {isSunday ? "🌙 Libur Istirahat" : `⚡ Akumulasi: ${accumulatedDamage} dmg`}
+                  {isOffDay ? offDayLabel : `⚡ Akumulasi: ${accumulatedDamage} dmg`}
                 </p>
               </div>
             </div>
@@ -86,7 +87,7 @@ export default function Dashboard() {
           {/* Weekly boss */}
           <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
             <div className="flex items-center gap-3">
-              <span className="text-3xl">{isSunday ? "😴" : "🐲"}</span>
+              <span className="text-3xl">{isOffDay ? "😴" : "🐲"}</span>
               <div className="flex-1">
                 <div className="flex justify-between text-xs font-bold mb-1">
                   <span style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
@@ -96,8 +97,8 @@ export default function Dashboard() {
                   <div className="h-full rounded-full transition-all duration-700"
                     style={{ width: `${(bossHP / bossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
                 </div>
-                <p className="text-xs mt-1 font-semibold" style={{ color: isSunday ? "hsl(28 30% 60%)" : isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
-                  {isSunday ? "🌙 Libur Istirahat" : isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Reset setiap Senin"}
+                <p className="text-xs mt-1 font-semibold" style={{ color: isOffDay ? "hsl(28 30% 60%)" : isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
+                  {isOffDay ? offDayLabel : isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Reset setiap Senin"}
                 </p>
               </div>
             </div>
@@ -107,11 +108,11 @@ export default function Dashboard() {
         {/* Active missions */}
         <div className="animate-slide-up" style={{ animationDelay: "0.2s" }}>
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
-            {isSunday ? "🌙 Hari Minggu — Libur Istirahat" : "⚔️ Misi Aktif Hari Ini"}
+            {isOffDay ? offDayLabel : "⚔️ Misi Aktif Hari Ini"}
           </h2>
           <div className="grid gap-4">
             {missions.map((m, i) => {
-              if (isSunday) {
+              if (isOffDay) {
                 return (
                   <div key={i} className="guild-card flex items-center justify-between opacity-60">
                     <div className="flex items-center gap-4">
@@ -123,7 +124,7 @@ export default function Dashboard() {
                         <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
                         <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                           style={{ background: "hsl(28 30% 45% / 0.12)", color: "hsl(28 30% 45%)" }}>
-                          🌙 Libur Istirahat
+                          {offDayLabel || "🌙 Libur Istirahat"}
                         </span>
                       </div>
                     </div>
