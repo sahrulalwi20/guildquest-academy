@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import SuccessModal from "@/components/SuccessModal";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
@@ -39,6 +40,7 @@ function getDailyMonster() {
 }
 
 export default function ActivityC() {
+  const navigate = useNavigate();
   const [values, setValues] = useState<Record<string, string>>({});
   const [showSuccess, setShowSuccess] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -269,7 +271,10 @@ export default function ActivityC() {
 
       <SuccessModal
         open={showSuccess}
-        onClose={() => setShowSuccess(false)}
+        onClose={() => {
+          setShowSuccess(false);
+          navigate("/penutup");
+        }}
         title="Quest Terkumpul! 📜⚔️"
         message={`Laporan diserahkan! ${dailyMonster.name} terkena ${lastDamage} damage! Akumulasi: ${accumulatedDamage}`}
         xp={50}
