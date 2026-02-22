@@ -3,6 +3,7 @@ import SuccessModal from "@/components/SuccessModal";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
+import { getGenderAvatar } from "@/lib/avatar";
 import { RotateCcw } from "lucide-react";
 
 type Zone = "unassigned" | "present" | "absent";
@@ -143,7 +144,7 @@ export default function ActivityA() {
                       <div key={id} className="draggable-item" draggable={!submitted}
                         onDragStart={() => setDragId(id)}
                         onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                        <span className="text-xl">{m.avatar}</span>
+                        <span className="text-xl">{getGenderAvatar(m.gender)}</span>
                         <span className="text-sm flex-1">{m.name}</span>
                         <RoleBadge role={m.role} size="xs" />
                       </div>
@@ -180,7 +181,7 @@ export default function ActivityA() {
                       style={{ background: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)", color: "hsl(28 50% 14%)" }}
                       draggable={!submitted} onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
+                      <span>{getGenderAvatar(m.gender)}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
                       <RoleBadge role={m.role} size="xs" />
                     </div>
                   );
@@ -215,7 +216,7 @@ export default function ActivityA() {
                       style={{ background: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)", color: "hsl(28 50% 14%)" }}
                       draggable={!submitted} onDragStart={() => setDragId(id)}
                       onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{m.avatar}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
+                      <span>{getGenderAvatar(m.gender)}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
                       <RoleBadge role={m.role} size="xs" />
                     </div>
                   );

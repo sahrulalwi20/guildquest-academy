@@ -14,6 +14,7 @@ export interface Student {
   name: string;
   avatar: string;
   role: RPGRole;
+  gender: "L" | "P";
 }
 
 const AVATARS = ["🧙", "⚔️", "🏹", "🛡️", "🔮", "🌟", "🐉", "🌸", "🦁", "🦊", "🌺", "🗡️", "🦋", "🏰", "⚡", "🔥", "🌙", "🌊", "🦄", "🐺", "🦅", "🐲", "🌿", "💎", "🎭"];
@@ -37,9 +38,9 @@ export interface QuestResult {
 interface GameDataContextType {
   students: Student[];
   setStudents: (students: Student[]) => void;
-  addStudent: (name: string, role?: RPGRole) => void;
+  addStudent: (name: string, role?: RPGRole, gender?: "L" | "P") => void;
   removeStudent: (id: number) => void;
-  updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role">>) => void;
+  updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => void;
   loading: boolean;
 
   attendanceResult: AttendanceResult | null;
@@ -71,7 +72,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
 
       if (studentsRes.data) {
         setStudentsState(studentsRes.data.map((s: any) => ({
-          id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole,
+          id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole, gender: (s.gender || "L") as "L" | "P",
         })));
       }
 
@@ -106,14 +107,14 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setStudentsState(newStudents);
   }, []);
 
-  const addStudent = useCallback(async (name: string, role: RPGRole = "DPS") => {
+  const addStudent = useCallback(async (name: string, role: RPGRole = "DPS", gender: "L" | "P" = "L") => {
     const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
     const maxOrder = students.length > 0 ? Math.max(...students.map(s => s.id)) : 0;
     const { data } = await supabase.from("students").insert({
-      name, avatar, role, sort_order: maxOrder + 1,
+      name, avatar, role, gender, sort_order: maxOrder + 1,
     }).select().single();
     if (data) {
-      setStudentsState((prev) => [...prev, { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole }]);
+      setStudentsState((prev) => [...prev, { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole, gender: (data.gender || "L") as "L" | "P" }]);
     }
   }, []);
 
@@ -122,7 +123,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setStudentsState((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  const updateStudent = useCallback(async (id: number, updates: Partial<Pick<Student, "name" | "role">>) => {
+  const updateStudent = useCallback(async (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => {
     await supabase.from("students").update(updates).eq("id", id);
     setStudentsState((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }, []);
