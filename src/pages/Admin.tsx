@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useGameData, RPG_ROLES, type RPGRole } from "@/context/GameDataContext";
+import { useHoliday } from "@/context/HolidayContext";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
-import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X } from "lucide-react";
+import { Users, ClipboardList, ScrollText, Settings, Plus, Trash2, Edit2, Check, X, Calendar } from "lucide-react";
 
 const tabs = [
   { id: "absensi", label: "Rekap Absensi", icon: Users },
   { id: "piket", label: "Rekap Piket", icon: ClipboardList },
   { id: "quest", label: "Laporan Quest", icon: ScrollText },
   { id: "settings", label: "Pengaturan Siswa", icon: Settings },
+  { id: "holidays", label: "Pengaturan Libur", icon: Calendar },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -56,6 +58,7 @@ export default function Admin() {
           {activeTab === "piket" && <RekapPiket />}
           {activeTab === "quest" && <RekapQuest />}
           {activeTab === "settings" && <PengaturanSiswa />}
+          {activeTab === "holidays" && <PengaturanLibur />}
         </div>
       </div>
     </div>
@@ -325,6 +328,120 @@ function PengaturanSiswa() {
     </div>
   );
 }
+
+/* ── Pengaturan Libur ── */
+const TIMEZONE_OPTIONS = [
+  { value: "Asia/Jakarta", label: "WIB (Jakarta)" },
+  { value: "Asia/Makassar", label: "WITA (Makassar)" },
+  { value: "Asia/Jayapura", label: "WIT (Jayapura)" },
+];
+
+const MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+function PengaturanLibur() {
+  const { holidays, timezone, addHoliday, removeHoliday, setTimezone } = useHoliday();
+  const [newDate, setNewDate] = useState("");
+  const [newName, setNewName] = useState("");
+  const [filterMonth, setFilterMonth] = useState(new Date().getMonth()); // 0-11
+
+  const handleAdd = async () => {
+    if (!newDate || !newName.trim()) return;
+    await addHoliday(newDate, newName.trim());
+    setNewDate("");
+    setNewName("");
+  };
+
+  const filteredHolidays = holidays.filter((h) => {
+    const month = parseInt(h.date.split("-")[1], 10) - 1;
+    return month === filterMonth;
+  });
+
+  return (
+    <div>
+      <SectionHeader icon="📅" title="Pengaturan Libur & Timezone" />
+
+      {/* Timezone */}
+      <div className="mb-6">
+        <label className="text-sm font-bold mb-2 block" style={{ color: "hsl(28 50% 18%)" }}>🌍 Zona Waktu</label>
+        <div className="flex gap-2">
+          {TIMEZONE_OPTIONS.map((tz) => (
+            <button key={tz.value} onClick={() => setTimezone(tz.value)}
+              className="px-4 py-2 rounded-xl text-sm font-bold transition-all"
+              style={{
+                background: timezone === tz.value ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 42%))" : "hsl(38 55% 95%)",
+                color: timezone === tz.value ? "hsl(28 50% 10%)" : "hsl(28 40% 40%)",
+                border: `2px solid ${timezone === tz.value ? "hsl(43 96% 50%)" : "hsl(38 40% 80%)"}`,
+              }}>
+              {tz.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Add Holiday */}
+      <div className="mb-6">
+        <label className="text-sm font-bold mb-2 block" style={{ color: "hsl(28 50% 18%)" }}>🎌 Tambah Hari Libur</label>
+        <div className="flex flex-wrap gap-2">
+          <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)}
+            className="rounded-xl px-4 py-2 text-sm font-semibold outline-none"
+            style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }} />
+          <input type="text" placeholder="Nama hari libur..." value={newName} onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+            className="flex-1 min-w-40 rounded-xl px-4 py-2 text-sm font-semibold outline-none"
+            style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }} />
+          <button onClick={handleAdd} className="btn-gold flex items-center gap-1 text-sm px-4 py-2">
+            <Plus className="w-4 h-4" /> Tambah
+          </button>
+        </div>
+      </div>
+
+      {/* Month filter */}
+      <div className="mb-4">
+        <label className="text-sm font-bold mb-2 block" style={{ color: "hsl(28 50% 18%)" }}>📆 Filter Bulan</label>
+        <div className="flex flex-wrap gap-1">
+          {MONTH_NAMES.map((m, i) => (
+            <button key={i} onClick={() => setFilterMonth(i)}
+              className="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+              style={{
+                background: filterMonth === i ? "hsl(218 75% 52%)" : "hsl(38 55% 95%)",
+                color: filterMonth === i ? "white" : "hsl(28 40% 40%)",
+                border: `1.5px solid ${filterMonth === i ? "hsl(218 75% 52%)" : "hsl(38 40% 82%)"}`,
+              }}>
+              {m.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Holiday list */}
+      <div className="space-y-2 max-h-72 overflow-y-auto guild-scroll pr-1">
+        {filteredHolidays.length === 0 && (
+          <p className="text-center text-sm py-6 font-semibold" style={{ color: "hsl(28 30% 55%)" }}>
+            Tidak ada hari libur di bulan {MONTH_NAMES[filterMonth]}
+          </p>
+        )}
+        {filteredHolidays.map((h) => {
+          const d = new Date(h.date + "T00:00:00");
+          const dateStr = d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+          return (
+            <div key={h.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
+              style={{ background: "hsl(0 80% 55% / 0.06)", border: "1.5px solid hsl(0 80% 75%)" }}>
+              <span className="text-lg">🎌</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold truncate" style={{ color: "hsl(28 50% 18%)" }}>{h.name}</p>
+                <p className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{dateStr}</p>
+              </div>
+              <button onClick={() => removeHoliday(h.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ── Reusable sub-components ── */
 function SectionHeader({ icon, title, timestamp }: { icon: string; title: string; timestamp?: string }) {
   return (
