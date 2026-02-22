@@ -13,6 +13,7 @@ const missionDefs = [
 
 export default function Dashboard() {
   const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
+  const isSunday = new Date().getDay() === 0;
   const { students } = useGameData();
   const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
@@ -106,30 +107,51 @@ export default function Dashboard() {
         {/* Active missions */}
         <div className="animate-slide-up" style={{ animationDelay: "0.2s" }}>
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
-            ⚔️ Misi Aktif Hari Ini
+            {isSunday ? "🌙 Hari Minggu — Libur Istirahat" : "⚔️ Misi Aktif Hari Ini"}
           </h2>
           <div className="grid gap-4">
-            {missions.map((m, i) => (
-              <Link key={i} to={m.to} className="guild-card flex items-center justify-between group">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
-                    style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
-                    {m.icon}
-                  </div>
-                  <div>
-                    <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={{ background: m.done ? "hsl(148 60% 38% / 0.12)" : "hsl(0 80% 55% / 0.12)", color: m.done ? "hsl(148 60% 35%)" : "hsl(0 80% 45%)" }}>
-                        {m.status}
-                      </span>
-                      <span className="badge-gold text-xs">+{m.xp} XP</span>
+            {missions.map((m, i) => {
+              if (isSunday) {
+                return (
+                  <div key={i} className="guild-card flex items-center justify-between opacity-60">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
+                        style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
+                        😴
+                      </div>
+                      <div>
+                        <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                          style={{ background: "hsl(28 30% 45% / 0.12)", color: "hsl(28 30% 45%)" }}>
+                          🌙 Libur Istirahat
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" style={{ color: m.color }} />
-              </Link>
-            ))}
+                );
+              }
+              return (
+                <Link key={i} to={m.to} className="guild-card flex items-center justify-between group">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
+                      style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
+                      {m.icon}
+                    </div>
+                    <div>
+                      <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                          style={{ background: m.done ? "hsl(148 60% 38% / 0.12)" : "hsl(0 80% 55% / 0.12)", color: m.done ? "hsl(148 60% 35%)" : "hsl(0 80% 45%)" }}>
+                          {m.status}
+                        </span>
+                        <span className="badge-gold text-xs">+{m.xp} XP</span>
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" style={{ color: m.color }} />
+                </Link>
+              );
+            })}
           </div>
         </div>
 
