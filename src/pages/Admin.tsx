@@ -91,18 +91,14 @@ function RekapAbsensi() {
   const { attendanceResult, students } = useGameData();
   const exp = useExportLabel();
 
-  if (!attendanceResult) {
-    return <EmptyState icon="📋" message="Belum ada data absensi. Selesaikan Misi Absensi terlebih dahulu!" />;
-  }
-
-  const presentStudents = students.filter((s) => attendanceResult.present.includes(s.id));
-  const absentStudents = students.filter((s) => attendanceResult.absent.includes(s.id));
+  const presentStudents = attendanceResult ? students.filter((s) => attendanceResult.present.includes(s.id)) : [];
+  const absentStudents = attendanceResult ? students.filter((s) => attendanceResult.absent.includes(s.id)) : [];
 
   const getAbsensiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Status"];
     const rows = students.map((s, i) => [
       String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role,
-      attendanceResult.present.includes(s.id) ? "Hadir" : "Izin/Sakit",
+      attendanceResult?.present.includes(s.id) ? "Hadir" : "Izin/Sakit",
     ]);
     return { headers, rows };
   };
@@ -112,40 +108,46 @@ function RekapAbsensi() {
 
   return (
     <div>
-      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
+      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult?.timestamp} exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-        <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
-        <StatCard label="Izin/Sakit" value={absentStudents.length} color="hsl(0 80% 55%)" icon="🏕️" />
-      </div>
+      {!attendanceResult ? (
+        <EmptyState icon="📋" message="Belum ada data absensi. Selesaikan Misi Absensi terlebih dahulu!" />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
+            <StatCard label="Izin/Sakit" value={absentStudents.length} color="hsl(0 80% 55%)" icon="🏕️" />
+          </div>
 
-      <div className="space-y-4">
-        <div>
-          <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(148 60% 30%)" }}>✅ Hadir ({presentStudents.length})</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {presentStudents.map((s) => (
-              <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-                style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
-                <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(148 60% 30%)" }}>✅ Hadir ({presentStudents.length})</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {presentStudents.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+                    style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
+                    <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {absentStudents.length > 0 && (
-          <div>
-            <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(0 80% 45%)" }}>🏕️ Izin/Sakit ({absentStudents.length})</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {absentStudents.map((s) => (
-                <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-                  style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
-                  <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
-                </div>
-              ))}
             </div>
+
+            {absentStudents.length > 0 && (
+              <div>
+                <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(0 80% 45%)" }}>🏕️ Izin/Sakit ({absentStudents.length})</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {absentStudents.map((s) => (
+                    <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+                      style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
+                      <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -155,13 +157,9 @@ function RekapPiket() {
   const { piketResult } = useGameData();
   const exp = useExportLabel();
 
-  if (!piketResult) {
-    return <EmptyState icon="🧹" message="Belum ada data piket. Selesaikan Misi Piket terlebih dahulu!" />;
-  }
-
   const getPiketData = () => {
     const headers = ["No", "Tugas", "Nama Siswa"];
-    const rows = piketResult.connections.map((c, i) => [String(i + 1), c.task, c.studentName]);
+    const rows = (piketResult?.connections || []).map((c, i) => [String(i + 1), c.task, c.studentName]);
     return { headers, rows };
   };
 
@@ -170,18 +168,22 @@ function RekapPiket() {
 
   return (
     <div>
-      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
-      <div className="space-y-2">
-        {piketResult.connections.map((c, i) => (
-          <div key={i} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
-            style={{ background: "hsl(218 75% 52% / 0.08)", border: "1.5px solid hsl(218 75% 80%)" }}>
-            <span className="text-lg">{c.task.split(" ")[0]}</span>
-            <span style={{ color: "hsl(218 75% 40%)" }}>{c.task}</span>
-            <span style={{ color: "hsl(28 30% 60%)" }}>→</span>
-            <span className="font-bold" style={{ color: "hsl(28 50% 18%)" }}>{c.studentName}</span>
-          </div>
-        ))}
-      </div>
+      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult?.timestamp} exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
+      {!piketResult ? (
+        <EmptyState icon="🧹" message="Belum ada data piket. Selesaikan Misi Piket terlebih dahulu!" />
+      ) : (
+        <div className="space-y-2">
+          {piketResult.connections.map((c, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
+              style={{ background: "hsl(218 75% 52% / 0.08)", border: "1.5px solid hsl(218 75% 80%)" }}>
+              <span className="text-lg">{c.task.split(" ")[0]}</span>
+              <span style={{ color: "hsl(218 75% 40%)" }}>{c.task}</span>
+              <span style={{ color: "hsl(28 30% 60%)" }}>→</span>
+              <span className="font-bold" style={{ color: "hsl(28 50% 18%)" }}>{c.studentName}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -192,10 +194,6 @@ function RekapNilai() {
   const exp = useExportLabel();
 
   const hasScores = Object.keys(studentScores).length > 0;
-
-  if (!hasScores) {
-    return <EmptyState icon="📊" message="Belum ada data nilai. Masukkan nilai siswa di halaman Quest terlebih dahulu!" />;
-  }
 
   const getNilaiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Nilai"];
@@ -213,24 +211,28 @@ function RekapNilai() {
     <div>
       <SectionHeader icon="📊" title="Rekap Nilai Siswa" exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
 
-      <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
-        {students.map((s, i) => {
-          const score = studentScores[String(s.id)] ?? 0;
-          return (
-            <div key={s.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
-              style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
-              <span className="text-lg">{getGenderAvatar(s.gender)}</span>
-              <span className="text-xs font-bold w-6 text-center rounded-full"
-                style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
-              <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
-              <RoleBadge role={s.role} size="xs" />
-              <span className="text-lg font-black min-w-[3rem] text-right" style={{ color: score > 0 ? "hsl(148 60% 35%)" : "hsl(28 30% 60%)" }}>
-                {score}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      {!hasScores ? (
+        <EmptyState icon="📊" message="Belum ada data nilai. Masukkan nilai siswa di halaman Quest terlebih dahulu!" />
+      ) : (
+        <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
+          {students.map((s, i) => {
+            const score = studentScores[String(s.id)] ?? 0;
+            return (
+              <div key={s.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
+                style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
+                <span className="text-lg">{getGenderAvatar(s.gender)}</span>
+                <span className="text-xs font-bold w-6 text-center rounded-full"
+                  style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
+                <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
+                <RoleBadge role={s.role} size="xs" />
+                <span className="text-lg font-black min-w-[3rem] text-right" style={{ color: score > 0 ? "hsl(148 60% 35%)" : "hsl(28 30% 60%)" }}>
+                  {score}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
