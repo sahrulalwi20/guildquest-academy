@@ -81,7 +81,7 @@ export default function Home() {
             className="text-4xl sm:text-5xl md:text-7xl font-black mb-4 leading-tight animate-slide-up"
             style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 70%)", animationDelay: "0.1s", textShadow: "0 0 40px hsl(43 96% 50% / 0.4)" }}
           >
-            ⚔️ Guild Kelas
+            Class of Guild
           </h1>
           <h2
             className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 animate-slide-up"

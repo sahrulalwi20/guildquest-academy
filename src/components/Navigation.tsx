@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Shield, Home, BookOpen, Castle, Users, Sparkles, ScrollText, User, Heart, Menu, X, Sword, GraduationCap, Coins } from "lucide-react";
+import { Home, BookOpen, Castle, User, Menu, X, GraduationCap, Coins, Shield } from "lucide-react";
 import { useXP } from "@/context/XPContext";
+import logo from "@/assets/logo.png";
 
 const navItems = [
   { to: "/", label: "Beranda", icon: Home },
@@ -21,12 +22,9 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="relative">
-            <Shield className="w-8 h-8" style={{ color: "hsl(43 96% 50%)" }} />
-            <Sword className="w-4 h-4 absolute -bottom-1 -right-1" style={{ color: "hsl(148 60% 38%)" }} />
-          </div>
+          <img src={logo} alt="Class of Guild" className="w-10 h-10 object-contain" />
           <span className="font-bold text-lg leading-tight hidden sm:block" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 50%)" }}>
-            Guild Kelas
+            Class of Guild
           </span>
         </Link>
 
