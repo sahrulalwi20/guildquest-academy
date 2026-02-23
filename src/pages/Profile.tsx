@@ -73,7 +73,7 @@ export default function Profile() {
 
               <div className="pt-4 sm:pt-0 sm:pb-2">
                 <h2 className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
-                  Mukhamad Agus Sahrul Alwi
+                  Mukhamad Agus Sahrul Alwi, S.Pd
                 </h2>
                 <p className="text-sm font-semibold mt-1 flex items-center gap-2" style={{ color: "hsl(218 75% 45%)" }}>
                   <Building2 className="w-4 h-4" />
