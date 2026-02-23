@@ -25,6 +25,12 @@ export interface AttendanceResult {
   timestamp: string;
 }
 
+export interface PiketTask {
+  id: string;
+  label: string;
+  color: string;
+}
+
 export interface PiketResult {
   connections: { task: string; studentName: string }[];
   timestamp: string;
@@ -57,6 +63,11 @@ interface GameDataContextType {
   studentScores: StudentScores;
   saveStudentScores: (scores: StudentScores) => void;
   resetStudentScores: () => void;
+
+  piketTasks: PiketTask[];
+  savePiketTasks: (tasks: PiketTask[]) => void;
+  piketMemberIds: number[];
+  savePiketMemberIds: (ids: number[]) => void;
 }
 
 const GameDataContext = createContext<GameDataContextType | null>(null);
@@ -67,6 +78,8 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
   const [studentScores, setStudentScores] = useState<StudentScores>({});
+  const [piketTasks, setPiketTasks] = useState<PiketTask[]>([]);
+  const [piketMemberIds, setPiketMemberIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load initial data from DB
@@ -106,6 +119,12 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         }
         if (gs.student_scores) {
           setStudentScores(gs.student_scores as StudentScores);
+        }
+        if (gs.piket_tasks) {
+          setPiketTasks(gs.piket_tasks as PiketTask[]);
+        }
+        if (gs.piket_member_ids) {
+          setPiketMemberIds(gs.piket_member_ids as number[]);
         }
       }
       setLoading(false);
@@ -188,6 +207,22 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }).eq("id", 1);
   }, []);
 
+  const savePiketTasks = useCallback(async (tasks: PiketTask[]) => {
+    setPiketTasks(tasks);
+    await supabase.from("game_state").update({
+      piket_tasks: tasks as any,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+  }, []);
+
+  const savePiketMemberIds = useCallback(async (ids: number[]) => {
+    setPiketMemberIds(ids);
+    await supabase.from("game_state").update({
+      piket_member_ids: ids as any,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+  }, []);
+
   return (
     <GameDataContext.Provider
       value={{
@@ -196,6 +231,8 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         piketResult, savePiket,
         questResult, saveQuest,
         studentScores, saveStudentScores, resetStudentScores,
+        piketTasks, savePiketTasks,
+        piketMemberIds, savePiketMemberIds,
       }}
     >
       {children}

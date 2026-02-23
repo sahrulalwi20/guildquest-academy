@@ -35,6 +35,8 @@ export type Database = {
           last_daily_reset: string
           last_weekly_reset: string
           piket_connections: Json | null
+          piket_member_ids: Json
+          piket_tasks: Json
           piket_timestamp: string | null
           quest_answers: Json | null
           quest_timestamp: string | null
@@ -66,6 +68,8 @@ export type Database = {
           last_daily_reset?: string
           last_weekly_reset?: string
           piket_connections?: Json | null
+          piket_member_ids?: Json
+          piket_tasks?: Json
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null
@@ -97,6 +101,8 @@ export type Database = {
           last_daily_reset?: string
           last_weekly_reset?: string
           piket_connections?: Json | null
+          piket_member_ids?: Json
+          piket_tasks?: Json
           piket_timestamp?: string | null
           quest_answers?: Json | null
           quest_timestamp?: string | null

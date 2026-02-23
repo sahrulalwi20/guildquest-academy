@@ -1,0 +1,3 @@
+ALTER TABLE public.game_state 
+  ADD COLUMN IF NOT EXISTS piket_tasks jsonb NOT NULL DEFAULT '[{"id":"t1","label":"🧹 Menyapu","color":"hsl(218 75% 52%)"},{"id":"t2","label":"🪣 Mengepel","color":"hsl(148 60% 38%)"},{"id":"t3","label":"🗑️ Buang Sampah","color":"hsl(0 80% 55%)"},{"id":"t4","label":"🖊️ Hapus Papan","color":"hsl(270 60% 55%)"},{"id":"t5","label":"🪴 Siram Tanaman","color":"hsl(43 96% 45%)"}]'::jsonb,
+  ADD COLUMN IF NOT EXISTS piket_member_ids jsonb NOT NULL DEFAULT '[]'::jsonb;
