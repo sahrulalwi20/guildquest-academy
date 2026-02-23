@@ -51,6 +51,19 @@ export default function ActivityC() {
     setScores((prev) => ({ ...prev, [String(id)]: num }));
   };
 
+  // Real-time battle preview
+  const livePreview = useMemo(() => {
+    const battleStudents: BattleStudent[] = presentStudents
+      .filter((s) => (scores[String(s.id)] || 0) > 0)
+      .map((s) => ({
+        id: s.id,
+        nama: s.name,
+        role: s.role as BattleStudent["role"],
+        score: scores[String(s.id)] || 0,
+      }));
+    return battle.calcClassTotals(battleStudents);
+  }, [scores, presentStudents, battle]);
+
   const hasAnyScore = presentStudents.some((s) => (scores[String(s.id)] || 0) > 0);
 
   const handleAttack = () => {
@@ -250,6 +263,41 @@ export default function ActivityC() {
               ))
             )}
           </div>
+
+          {/* ── Real-time Power Preview ── */}
+          {hasAnyScore && !submitted && (
+            <div className="px-6 py-4 border-t-2 flex items-center justify-center gap-6 flex-wrap"
+              style={{ borderColor: "hsl(38 40% 82%)", background: "linear-gradient(160deg, hsl(270 15% 14%), hsl(270 20% 18%))" }}>
+              <div className="flex items-center gap-2">
+                <Swords className="w-5 h-5" style={{ color: "hsl(0 80% 60%)" }} />
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "hsl(0 60% 70%)" }}>Total ATK</p>
+                  <p className="text-xl font-black tabular-nums" style={{ color: "hsl(0 80% 60%)", textShadow: "0 0 12px hsl(0 80% 50% / 0.4)" }}>
+                    {livePreview.totalClassAtk.toFixed(1)}
+                  </p>
+                </div>
+              </div>
+              <div className="w-px h-10" style={{ background: "hsl(270 20% 30%)" }} />
+              <div className="flex items-center gap-2">
+                <Shield className="w-5 h-5" style={{ color: "hsl(218 75% 60%)" }} />
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "hsl(218 60% 70%)" }}>Total DEF</p>
+                  <p className="text-xl font-black tabular-nums" style={{ color: "hsl(218 75% 60%)", textShadow: "0 0 12px hsl(218 75% 50% / 0.4)" }}>
+                    {livePreview.totalClassDef.toFixed(1)}
+                  </p>
+                </div>
+              </div>
+              <div className="w-px h-10" style={{ background: "hsl(270 20% 30%)" }} />
+              <div className="text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "hsl(43 80% 65%)" }}>vs Boss HP</p>
+                <p className="text-sm font-black" style={{
+                  color: livePreview.totalClassAtk >= battle.dynamicDailyBossHP ? "hsl(148 60% 55%)" : "hsl(43 96% 55%)",
+                }}>
+                  {livePreview.totalClassAtk >= battle.dynamicDailyBossHP ? "✅ Cukup untuk kalahkan!" : `⚠️ Kurang ${(battle.dynamicDailyBossHP - livePreview.totalClassAtk).toFixed(1)}`}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Attack Button Footer */}
           <div className="px-6 py-5 border-t-2" style={{ background: "hsl(38 45% 88%)", borderColor: "hsl(38 50% 72%)" }}>
