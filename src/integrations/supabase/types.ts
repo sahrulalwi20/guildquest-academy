@@ -30,6 +30,7 @@ export type Database = {
           daily_boss_max_hp: number
           gold: number
           guild_hp: number
+          guild_level: number
           id: number
           last_daily_reset: string
           last_weekly_reset: string
@@ -60,6 +61,7 @@ export type Database = {
           daily_boss_max_hp?: number
           gold?: number
           guild_hp?: number
+          guild_level?: number
           id?: number
           last_daily_reset?: string
           last_weekly_reset?: string
@@ -90,6 +92,7 @@ export type Database = {
           daily_boss_max_hp?: number
           gold?: number
           guild_hp?: number
+          guild_level?: number
           id?: number
           last_daily_reset?: string
           last_weekly_reset?: string

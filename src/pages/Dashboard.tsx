@@ -1,4 +1,5 @@
 import XPBar from "@/components/XPBar";
+import Confetti from "@/components/Confetti";
 import { getGenderAvatar } from "@/lib/avatar";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
@@ -10,16 +11,15 @@ import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, Scr
 
 const missionDefs = [
   { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
-  { key: "piket" as const, icon: "🧹", label: "Jadwal Piket", xp: 25, to: "/piket", color: "hsl(148 60% 38%)" },
+  { key: "piket" as const, icon: "🧹", label: "Jadwal Piket", xp: 20, to: "/piket", color: "hsl(148 60% 38%)" },
   { key: "quest" as const, icon: "📜", label: "Laporan Quest", xp: 50, to: "/quest", color: "hsl(43 96% 45%)" },
 ];
 
 export default function Dashboard() {
-  const { totalXP, level, maxXP, gold, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
+  const { guildXP, guildLevel, targetXP, gold, dungeonLog, completedMissions, completedCount, isSaturday, justLeveledUp, clearLevelUp, addXP } = useXP();
   const { isOffDay, offDayLabel } = useHoliday();
   const { students } = useGameData();
-  const battle = useBattleLogic(students.length);
-  const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
+  const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
   const activeMissions = 3 - completedCount;
 
   const missions = missionDefs.map((m) => ({
@@ -32,6 +32,21 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen py-10">
+      <Confetti active={justLeveledUp} intensity="epic" />
+      {justLeveledUp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+          <div className="animate-bounce-in rounded-3xl p-8 text-center pointer-events-auto cursor-pointer"
+            onClick={clearLevelUp}
+            style={{ background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 38%))", boxShadow: "0 0 60px hsl(43 96% 50% / 0.6)" }}>
+            <div className="text-5xl mb-3">🏆</div>
+            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 10%)" }}>
+              Level Up!
+            </h2>
+            <p className="text-lg font-bold" style={{ color: "hsl(28 50% 14%)" }}>Guild naik ke Level {guildLevel}! 🎉</p>
+            <p className="text-xs mt-2" style={{ color: "hsl(28 50% 25%)" }}>Klik untuk menutup</p>
+          </div>
+        </div>
+      )}
       <div className="max-w-5xl mx-auto px-4 space-y-8">
         {/* Header */}
         <div className="text-center animate-slide-up">
@@ -44,14 +59,14 @@ export default function Dashboard() {
 
         {/* XP Bar */}
         <div className="animate-slide-up" style={{ animationDelay: "0.1s" }}>
-          <XPBar level={level} currentXP={currentXP} maxXP={100} guildName="Kelas Pahlawan" />
+          <XPBar level={guildLevel} currentXP={guildXP} maxXP={targetXP} guildName="Kelas Pahlawan" />
         </div>
 
         {/* Stats row */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 animate-slide-up" style={{ animationDelay: "0.15s" }}>
           {[
             { icon: <Users className="w-5 h-5" />, value: `${students.length}`, label: "Anggota", color: "hsl(218 75% 52%)" },
-            { icon: <Shield className="w-5 h-5" />, value: `${level}`, label: "Level Guild", color: "hsl(43 96% 45%)" },
+            { icon: <Shield className="w-5 h-5" />, value: `${guildLevel}`, label: "Level Guild", color: "hsl(43 96% 45%)" },
             { icon: <Coins className="w-5 h-5" />, value: `${gold}`, label: "Gold", color: "hsl(43 96% 50%)" },
             { icon: <Sparkles className="w-5 h-5" />, value: `${completedCount}`, label: "Misi Selesai", color: "hsl(148 60% 38%)" },
             { icon: <Clock className="w-5 h-5" />, value: `${activeMissions}`, label: "Misi Aktif", color: "hsl(0 80% 55%)" },

@@ -56,7 +56,7 @@ export default function ActivityC() {
 
   const { addXP, isSaturday } = useXP();
   const { saveQuest, studentScores, students } = useGameData();
-  const battle = useBattleLogic(students.length);
+  const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
 
   const dailyMonster = getDailyMonster();
   const dailyHpPercent = battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0;
