@@ -1,12 +1,32 @@
+import { useState } from "react";
 import guildHQ from "@/assets/guild-hq.png";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Sword, Star, Shield, ChevronRight, Moon, Flag } from "lucide-react";
 import { useHoliday } from "@/context/HolidayContext";
 import { useGameData } from "@/context/GameDataContext";
+import LoreModal from "@/components/LoreModal";
 
 export default function Home() {
   const { isOffDay, isSunday, isHoliday, offDayLabel, todayHoliday } = useHoliday();
   const { students } = useGameData();
+  const [loreOpen, setLoreOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const hasSeenLore = localStorage.getItem("lore_seen") === "1";
+
+  const handleStart = () => {
+    if (!hasSeenLore) {
+      setLoreOpen(true);
+    } else {
+      navigate("/markas");
+    }
+  };
+
+  const handleLoreClose = () => {
+    localStorage.setItem("lore_seen", "1");
+    setLoreOpen(false);
+    navigate("/markas");
+  };
 
   return (
     <div className="min-h-screen">
@@ -99,10 +119,12 @@ export default function Home() {
           </p>
 
           {/* CTA Button */}
-          <Link to="/markas" className="btn-gold text-xl px-10 py-4 animate-slide-up inline-flex" style={{ animationDelay: "0.4s" }}>
+          <button onClick={handleStart} className="btn-gold text-xl px-10 py-4 animate-slide-up inline-flex items-center gap-2" style={{ animationDelay: "0.4s" }}>
             ⚔️ Mulai Petualangan
             <ChevronRight className="w-5 h-5" />
-          </Link>
+          </button>
+
+          <LoreModal open={loreOpen} onClose={handleLoreClose} />
 
           {/* Guild HQ Illustration */}
           <div className="mt-12 relative animate-float">
