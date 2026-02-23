@@ -7,6 +7,7 @@ import { getGenderAvatar } from "@/lib/avatar";
 import { Users, ClipboardList, Settings, Plus, Trash2, Edit2, Check, X, Calendar, Download } from "lucide-react";
 import { downloadCsv } from "@/lib/exportCsv";
 import { downloadPdf } from "@/lib/exportPdf";
+import ScoreChart from "@/components/ScoreChart";
 
 const tabs = [
   { id: "absensi", label: "Rekap Absensi", icon: Users },
@@ -322,6 +323,14 @@ function RekapNilai() {
           })}
         </div>
       )}
+
+      {/* Chart Visualization */}
+      <div className="mt-6 pt-4" style={{ borderTop: "2px dashed hsl(38 40% 82%)" }}>
+        <h3 className="text-sm font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+          📈 Grafik Perkembangan Nilai
+        </h3>
+        <ScoreChart />
+      </div>
     </div>
   );
 }
