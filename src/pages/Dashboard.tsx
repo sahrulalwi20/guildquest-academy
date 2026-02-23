@@ -18,7 +18,7 @@ export default function Dashboard() {
   const { totalXP, level, maxXP, gold, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
   const { isOffDay, offDayLabel } = useHoliday();
   const { students } = useGameData();
-  const battle = useBattleLogic();
+  const battle = useBattleLogic(students.length);
   const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
 
@@ -106,11 +106,11 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span style={{ color: "hsl(270 60% 70%)" }}>Monster Harian</span>
-                    <span style={{ color: "hsl(270 60% 70%)" }}>{battle.dailyBossHP}/{battle.DEFAULT_DAILY_BOSS_HP}</span>
+                    <span style={{ color: "hsl(270 60% 70%)" }}>{battle.dailyBossHP}/{battle.dynamicDailyBossHP}</span>
                   </div>
                   <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)" }}>
                     <div className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${(battle.dailyBossHP / battle.DEFAULT_DAILY_BOSS_HP) * 100}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
+                      style={{ width: `${battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
                   </div>
                 </div>
               </div>
@@ -123,11 +123,11 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
-                    <span style={{ color: "hsl(0 80% 70%)" }}>{battle.weeklyBossHP}/{battle.DEFAULT_WEEKLY_BOSS_HP}</span>
+                    <span style={{ color: "hsl(0 80% 70%)" }}>{battle.weeklyBossHP}/{battle.dynamicWeeklyBossHP}</span>
                   </div>
                   <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
                     <div className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${(battle.weeklyBossHP / battle.DEFAULT_WEEKLY_BOSS_HP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+                      style={{ width: `${battle.dynamicWeeklyBossHP > 0 ? (battle.weeklyBossHP / battle.dynamicWeeklyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
                   </div>
                   <p className="text-xs mt-1 font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
                     {isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Raid setiap Sabtu"}
