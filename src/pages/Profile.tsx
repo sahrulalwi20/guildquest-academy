@@ -68,7 +68,8 @@ export default function Profile() {
                 <img
                   src={creatorPhoto}
                   alt="Foto Kreator - Mukhamad Agus Sahrul Alwi, S.Pd"
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-cover"
+                  style={{ objectPosition: "center 20%" }}
                 />
               </div>
 
