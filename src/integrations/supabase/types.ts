@@ -18,7 +18,9 @@ export type Database = {
         Row: {
           accumulated_damage: number
           attendance_absent: number[] | null
+          attendance_alpha: number[] | null
           attendance_present: number[] | null
+          attendance_sick: number[] | null
           attendance_timestamp: string | null
           battle_daily_boss_hp: number
           battle_log: Json
@@ -52,7 +54,9 @@ export type Database = {
         Insert: {
           accumulated_damage?: number
           attendance_absent?: number[] | null
+          attendance_alpha?: number[] | null
           attendance_present?: number[] | null
+          attendance_sick?: number[] | null
           attendance_timestamp?: string | null
           battle_daily_boss_hp?: number
           battle_log?: Json
@@ -86,7 +90,9 @@ export type Database = {
         Update: {
           accumulated_damage?: number
           attendance_absent?: number[] | null
+          attendance_alpha?: number[] | null
           attendance_present?: number[] | null
+          attendance_sick?: number[] | null
           attendance_timestamp?: string | null
           battle_daily_boss_hp?: number
           battle_log?: Json

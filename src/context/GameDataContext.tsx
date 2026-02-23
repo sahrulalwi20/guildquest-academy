@@ -22,6 +22,8 @@ const AVATARS = ["🧙", "⚔️", "🏹", "🛡️", "🔮", "🌟", "🐉", "�
 export interface AttendanceResult {
   present: number[];
   absent: number[];
+  sick: number[];
+  alpha: number[];
   timestamp: string;
 }
 
@@ -53,7 +55,7 @@ interface GameDataContextType {
   loading: boolean;
 
   attendanceResult: AttendanceResult | null;
-  saveAttendance: (present: number[], absent: number[]) => void;
+  saveAttendance: (present: number[], absent: number[], sick: number[], alpha: number[]) => void;
 
   piketResult: PiketResult | null;
   savePiket: (connections: { task: string; studentName: string }[]) => void;
@@ -108,6 +110,8 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
             setAttendanceResult({
               present: gs.attendance_present || [],
               absent: gs.attendance_absent || [],
+              sick: gs.attendance_sick || [],
+              alpha: gs.attendance_alpha || [],
               timestamp: gs.attendance_timestamp,
             });
           }
@@ -169,16 +173,18 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setStudentsState((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }, []);
 
-  const saveAttendance = useCallback(async (present: number[], absent: number[]) => {
+  const saveAttendance = useCallback(async (present: number[], absent: number[], sick: number[], alpha: number[]) => {
     const timestamp = new Date().toLocaleString("id-ID");
     await supabase.from("game_state").update({
       attendance_present: present,
       attendance_absent: absent,
+      attendance_sick: sick,
+      attendance_alpha: alpha,
       attendance_timestamp: timestamp,
       completed_absensi: true,
       updated_at: new Date().toISOString(),
     }).eq("id", 1);
-    setAttendanceResult({ present, absent, timestamp });
+    setAttendanceResult({ present, absent, sick, alpha, timestamp });
   }, []);
 
   const savePiket = useCallback(async (connections: { task: string; studentName: string }[]) => {
