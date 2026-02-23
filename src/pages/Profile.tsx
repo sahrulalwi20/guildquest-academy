@@ -73,11 +73,11 @@ export default function Profile() {
 
               <div className="pt-4 sm:pt-0 sm:pb-2">
                 <h2 className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
-                  [Nama Kreator]
+                  Mukhamad Agus Sahrul Alwi
                 </h2>
                 <p className="text-sm font-semibold mt-1 flex items-center gap-2" style={{ color: "hsl(218 75% 45%)" }}>
                   <Building2 className="w-4 h-4" />
-                  [Nama Instansi / Sekolah]
+                  SDN Pule 1 Kec. Kandat
                 </p>
                 <div className="flex flex-wrap gap-2 mt-3">
                   <span className="badge-gold">⚔️ Guild Master</span>
@@ -92,10 +92,10 @@ export default function Profile() {
             {/* Info grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
               {[
-                { icon: "🎓", label: "Pendidikan", value: "[Jenjang Pendidikan]" },
-                { icon: "🏫", label: "Instansi", value: "[Nama Sekolah/Instansi]" },
-                { icon: "📍", label: "Lokasi", value: "[Kota, Provinsi]" },
-                { icon: "📅", label: "Tahun Pembuatan", value: "2025" },
+                { icon: "🎓", label: "Jabatan", value: "Guru Kelas 3" },
+                { icon: "🏫", label: "Instansi", value: "SDN Pule 1 Kec. Kandat" },
+                { icon: "📍", label: "Lokasi", value: "Kediri, Jawa Timur" },
+                { icon: "📅", label: "Tahun Pembuatan", value: "2026" },
               ].map((info) => (
                 <div
                   key={info.label}
