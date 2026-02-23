@@ -1,4 +1,5 @@
 import { User, Building2, Star, Heart } from "lucide-react";
+import creatorPhoto from "@/assets/alwi.jpg";
 
 export default function Profile() {
   return (
@@ -57,18 +58,18 @@ export default function Profile() {
             <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-end">
               {/* Photo placeholder */}
               <div
-                className="-mt-14 rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center"
+                className="-mt-14 rounded-2xl overflow-hidden flex-shrink-0"
                 style={{
                   width: 120, height: 120,
-                  background: "linear-gradient(135deg, hsl(38 55% 88%), hsl(38 45% 80%))",
                   border: "4px solid hsl(43 96% 50%)",
                   boxShadow: "0 4px 20px hsl(43 96% 50% / 0.4)",
                 }}
               >
-                <div className="text-center">
-                  <User className="w-12 h-12 mx-auto mb-1" style={{ color: "hsl(28 40% 55%)" }} />
-                  <p className="text-xs font-semibold" style={{ color: "hsl(28 40% 55%)" }}>Foto Kreator</p>
-                </div>
+                <img
+                  src={creatorPhoto}
+                  alt="Foto Kreator - Mukhamad Agus Sahrul Alwi, S.Pd"
+                  className="w-full h-full object-cover"
+                />
               </div>
 
               <div className="pt-4 sm:pt-0 sm:pb-2">
