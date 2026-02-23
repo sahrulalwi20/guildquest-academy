@@ -190,7 +190,13 @@ function RekapPiket() {
 
 /* ── Rekap Nilai ── */
 function RekapNilai() {
-  const { students, studentScores } = useGameData();
+  const { students, studentScores, saveStudentScores } = useGameData();
+
+  const handleDeleteScore = (studentId: number) => {
+    const updated = { ...studentScores };
+    delete updated[String(studentId)];
+    saveStudentScores(updated);
+  };
   const exp = useExportLabel();
 
   const hasScores = Object.keys(studentScores).length > 0;
@@ -228,6 +234,13 @@ function RekapNilai() {
                 <span className="text-lg font-black min-w-[3rem] text-right" style={{ color: score > 0 ? "hsl(148 60% 35%)" : "hsl(28 30% 60%)" }}>
                   {score}
                 </span>
+                <button
+                  onClick={() => handleDeleteScore(s.id)}
+                  className="ml-1 p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                  title={`Hapus nilai ${s.name}`}
+                >
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </button>
               </div>
             );
           })}
