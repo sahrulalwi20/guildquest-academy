@@ -6,12 +6,19 @@ import { useGameData } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
 import { RotateCcw } from "lucide-react";
 
-type Zone = "unassigned" | "present" | "absent";
+type Zone = "unassigned" | "present" | "izin" | "sick" | "alpha";
 
 interface MemberState {
   id: number;
   zone: Zone;
 }
+
+const ZONES: { key: Zone; label: string; icon: string; color: string; bgColor: string; borderColor: string }[] = [
+  { key: "present", label: "Hadir di Markas", icon: "🏰", color: "hsl(148 60% 30%)", bgColor: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)" },
+  { key: "izin", label: "Misi Luar (Izin)", icon: "🏕️", color: "hsl(218 75% 40%)", bgColor: "hsl(218 75% 52% / 0.12)", borderColor: "hsl(218 75% 52%)" },
+  { key: "sick", label: "Istirahat (Sakit)", icon: "🛏️", color: "hsl(38 80% 40%)", bgColor: "hsl(38 80% 50% / 0.12)", borderColor: "hsl(38 80% 50%)" },
+  { key: "alpha", label: "Hilang Tanpa Jejak", icon: "👻", color: "hsl(0 80% 45%)", bgColor: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)" },
+];
 
 export default function ActivityA() {
   const { students, saveAttendance } = useGameData();
@@ -36,7 +43,6 @@ export default function ActivityA() {
     const prevZone = members.find((m) => m.id === dragId)?.zone;
     setMembers((prev) => prev.map((m) => (m.id === dragId ? { ...m, zone } : m)));
 
-    // +10 XP when dragging TO present (not if already present)
     if (zone === "present" && prevZone !== "present") {
       addXP(null, 10);
       setXpPopups((prev) => [...prev, { id: dragId, key: Date.now() }]);
@@ -52,13 +58,14 @@ export default function ActivityA() {
   const handleSubmit = () => {
     if (!allAssigned || submitted) return;
     const present = inZone("present").map((m) => m.id);
-    const absent = inZone("absent").map((m) => m.id);
-    saveAttendance(present, absent);
+    const izin = inZone("izin").map((m) => m.id);
+    const sick = inZone("sick").map((m) => m.id);
+    const alpha = inZone("alpha").map((m) => m.id);
+    saveAttendance(present, izin, sick, alpha);
     addXP("absensi", 30);
     setSubmitted(true);
 
-    // Bonus if all present
-    if (absent.length === 0 && present.length === students.length) {
+    if (izin.length === 0 && sick.length === 0 && alpha.length === 0 && present.length === students.length) {
       setTimeout(() => {
         addXP(null, 50);
         setShowBonus(true);
@@ -73,6 +80,8 @@ export default function ActivityA() {
     setMembers(students.map((m) => ({ id: m.id, zone: "unassigned" as Zone })));
     setSubmitted(false);
   };
+
+  const notPresentCount = inZone("izin").length + inZone("sick").length + inZone("alpha").length;
 
   return (
     <div className="min-h-screen py-10">
@@ -89,14 +98,16 @@ export default function ActivityA() {
           <p className="text-xs mt-1 font-semibold" style={{ color: "hsl(148 60% 38%)" }}>
             +10 XP setiap anggota masuk zona Hadir!
           </p>
-          <div className="flex items-center justify-center gap-4 mt-3">
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
             <span className="badge-gold">{inZone("present").length} Hadir</span>
+            {ZONES.slice(1).map((z) => (
+              <span key={z.key} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+                style={{ background: z.bgColor, border: `1.5px solid ${z.borderColor}`, color: z.color }}>
+                {inZone(z.key).length} {z.label.split(" (")[0]}
+              </span>
+            ))}
             <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-              style={{ background: "hsl(0 80% 55% / 0.12)", border: "1.5px solid hsl(0 80% 55%)", color: "hsl(0 80% 45%)" }}>
-              {inZone("absent").length} Izin/Sakit
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-              style={{ background: "hsl(218 75% 52% / 0.12)", border: "1.5px solid hsl(218 75% 52%)", color: "hsl(218 75% 40%)" }}>
+              style={{ background: "hsl(270 60% 55% / 0.12)", border: "1.5px solid hsl(270 60% 55%)", color: "hsl(270 60% 45%)" }}>
               {inZone("unassigned").length} Belum
             </span>
           </div>
@@ -161,73 +172,44 @@ export default function ActivityA() {
           </div>
 
           {/* Drop zones */}
-          <div className="lg:col-span-2 flex flex-col gap-6">
-            {/* Present zone */}
-            <div
-              className={`drop-zone present min-h-48 ${overZone === "present" ? "over" : ""}`}
-              onDragOver={(e) => { e.preventDefault(); setOverZone("present"); }}
-              onDragLeave={() => setOverZone(null)}
-              onDrop={() => handleDrop("present")}
-            >
-              <h2 className="font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(148 60% 30%)" }}>
-                🏰 Hadir di Markas
-                <span className="badge-emerald">{inZone("present").length}</span>
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto guild-scroll pr-1">
-                {inZone("present").map(({ id }) => {
-                  const m = getMember(id);
-                  return (
-                    <div key={id} className="draggable-item animate-pop whitespace-nowrap"
-                      style={{ background: "hsl(148 60% 38% / 0.15)", borderColor: "hsl(148 60% 38%)", color: "hsl(28 50% 14%)" }}
-                      draggable={!submitted} onDragStart={() => setDragId(id)}
-                      onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{getGenderAvatar(m.gender)}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
-                      <RoleBadge role={m.role} size="xs" />
-                    </div>
-                  );
-                })}
-                {inZone("present").length === 0 && (
-                  <p className="col-span-2 text-center py-6 text-sm" style={{ color: "hsl(148 60% 38%)" }}>
-                    ⬅️ Seret anggota hadir ke sini
-                  </p>
-                )}
+          <div className="lg:col-span-2 flex flex-col gap-4">
+            {ZONES.map((z) => (
+              <div key={z.key}
+                className={`drop-zone ${z.key === "present" ? "present" : ""} ${z.key === "present" ? "min-h-48" : "min-h-32"} ${overZone === z.key ? "over" : ""}`}
+                style={z.key !== "present" ? { background: z.bgColor, borderColor: z.borderColor, borderWidth: "2px", borderStyle: "dashed", borderRadius: "1rem", padding: "1rem" } : undefined}
+                onDragOver={(e) => { e.preventDefault(); setOverZone(z.key); }}
+                onDragLeave={() => setOverZone(null)}
+                onDrop={() => handleDrop(z.key)}
+              >
+                <h2 className="font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: z.color }}>
+                  {z.icon} {z.label}
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+                    style={{ background: z.bgColor, border: `1.5px solid ${z.borderColor}`, color: z.color }}>
+                    {inZone(z.key).length}
+                  </span>
+                </h2>
+                <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${z.key === "present" ? "max-h-72" : "max-h-48"} overflow-y-auto guild-scroll pr-1`}>
+                  {inZone(z.key).map(({ id }) => {
+                    const m = getMember(id);
+                    return (
+                      <div key={id} className="draggable-item animate-pop whitespace-nowrap"
+                        style={{ background: z.bgColor, borderColor: z.borderColor, color: "hsl(28 50% 14%)" }}
+                        draggable={!submitted} onDragStart={() => setDragId(id)}
+                        onDragEnd={() => { setDragId(null); setOverZone(null); }}>
+                        <span>{getGenderAvatar(m.gender)}</span>
+                        <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
+                        <RoleBadge role={m.role} size="xs" />
+                      </div>
+                    );
+                  })}
+                  {inZone(z.key).length === 0 && (
+                    <p className="col-span-2 text-center py-4 text-sm" style={{ color: z.color }}>
+                      ⬅️ Seret anggota ke sini
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-
-            {/* Absent zone */}
-            <div
-              className={`drop-zone absent min-h-40 ${overZone === "absent" ? "over" : ""}`}
-              onDragOver={(e) => { e.preventDefault(); setOverZone("absent"); }}
-              onDragLeave={() => setOverZone(null)}
-              onDrop={() => handleDrop("absent")}
-            >
-              <h2 className="font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(0 80% 45%)" }}>
-                🏕️ Misi Luar (Izin/Sakit)
-                <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                  style={{ background: "hsl(0 80% 55% / 0.12)", border: "1.5px solid hsl(0 80% 55%)", color: "hsl(0 80% 45%)" }}>
-                  {inZone("absent").length}
-                </span>
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto guild-scroll pr-1">
-                {inZone("absent").map(({ id }) => {
-                  const m = getMember(id);
-                  return (
-                    <div key={id} className="draggable-item animate-pop whitespace-nowrap"
-                      style={{ background: "hsl(0 80% 55% / 0.12)", borderColor: "hsl(0 80% 55%)", color: "hsl(28 50% 14%)" }}
-                      draggable={!submitted} onDragStart={() => setDragId(id)}
-                      onDragEnd={() => { setDragId(null); setOverZone(null); }}>
-                      <span>{getGenderAvatar(m.gender)}</span> <span className="text-sm font-semibold truncate flex-1">{m.name}</span>
-                      <RoleBadge role={m.role} size="xs" />
-                    </div>
-                  );
-                })}
-                {inZone("absent").length === 0 && (
-                  <p className="col-span-2 text-center py-4 text-sm" style={{ color: "hsl(0 80% 50%)" }}>
-                    ⬅️ Seret anggota izin/sakit ke sini
-                  </p>
-                )}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
@@ -253,7 +235,7 @@ export default function ActivityA() {
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
         title="Absensi Selesai! 📋"
-        message={`${inZone("present").length} anggota hadir, ${inZone("absent").length} sedang misi luar. Kerja bagus, Petualang!`}
+        message={`${inZone("present").length} hadir, ${inZone("izin").length} izin, ${inZone("sick").length} sakit, ${inZone("alpha").length} tanpa keterangan.`}
         xp={30}
       />
 

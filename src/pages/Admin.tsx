@@ -92,19 +92,35 @@ function RekapAbsensi() {
   const exp = useExportLabel();
 
   const presentStudents = attendanceResult ? students.filter((s) => attendanceResult.present.includes(s.id)) : [];
-  const absentStudents = attendanceResult ? students.filter((s) => attendanceResult.absent.includes(s.id)) : [];
+  const izinStudents = attendanceResult ? students.filter((s) => attendanceResult.absent.includes(s.id)) : [];
+  const sickStudents = attendanceResult ? students.filter((s) => (attendanceResult.sick || []).includes(s.id)) : [];
+  const alphaStudents = attendanceResult ? students.filter((s) => (attendanceResult.alpha || []).includes(s.id)) : [];
+
+  const getStatus = (s: any) => {
+    if (attendanceResult?.present.includes(s.id)) return "Hadir";
+    if (attendanceResult?.absent.includes(s.id)) return "Izin";
+    if ((attendanceResult?.sick || []).includes(s.id)) return "Sakit";
+    if ((attendanceResult?.alpha || []).includes(s.id)) return "Tanpa Keterangan";
+    return "-";
+  };
 
   const getAbsensiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Status"];
     const rows = students.map((s, i) => [
-      String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role,
-      attendanceResult?.present.includes(s.id) ? "Hadir" : "Izin/Sakit",
+      String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role, getStatus(s),
     ]);
     return { headers, rows };
   };
 
   const onCsv = () => { const { headers, rows } = getAbsensiData(); downloadCsv(`Rekap_Absensi_${exp.fileTag}`, headers, rows); };
-  const onPdf = () => { const { headers, rows } = getAbsensiData(); downloadPdf(`Rekap_Absensi_${exp.fileTag}`, "Rekap Absensi", headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label} | Hadir: ${presentStudents.length} | Izin/Sakit: ${absentStudents.length}`); };
+  const onPdf = () => { const { headers, rows } = getAbsensiData(); downloadPdf(`Rekap_Absensi_${exp.fileTag}`, "Rekap Absensi", headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label} | Hadir: ${presentStudents.length} | Izin: ${izinStudents.length} | Sakit: ${sickStudents.length} | Alpha: ${alphaStudents.length}`); };
+
+  const categories = [
+    { label: "Hadir", icon: "🏰", students: presentStudents, color: "hsl(148 60% 30%)", bg: "hsl(148 60% 38% / 0.1)", border: "hsl(148 60% 70%)" },
+    { label: "Misi Luar (Izin)", icon: "🏕️", students: izinStudents, color: "hsl(218 75% 40%)", bg: "hsl(218 75% 52% / 0.1)", border: "hsl(218 75% 70%)" },
+    { label: "Istirahat (Sakit)", icon: "🛏️", students: sickStudents, color: "hsl(38 80% 40%)", bg: "hsl(38 80% 50% / 0.1)", border: "hsl(38 80% 70%)" },
+    { label: "Hilang Tanpa Jejak", icon: "👻", students: alphaStudents, color: "hsl(0 80% 45%)", bg: "hsl(0 80% 55% / 0.1)", border: "hsl(0 80% 80%)" },
+  ];
 
   return (
     <div>
@@ -114,37 +130,27 @@ function RekapAbsensi() {
         <EmptyState icon="📋" message="Belum ada data absensi. Selesaikan Misi Absensi terlebih dahulu!" />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
-            <StatCard label="Izin/Sakit" value={absentStudents.length} color="hsl(0 80% 55%)" icon="🏕️" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="🏰" />
+            <StatCard label="Izin" value={izinStudents.length} color="hsl(218 75% 52%)" icon="🏕️" />
+            <StatCard label="Sakit" value={sickStudents.length} color="hsl(38 80% 50%)" icon="🛏️" />
+            <StatCard label="Alpha" value={alphaStudents.length} color="hsl(0 80% 55%)" icon="👻" />
           </div>
 
           <div className="space-y-4">
-            <div>
-              <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(148 60% 30%)" }}>✅ Hadir ({presentStudents.length})</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {presentStudents.map((s) => (
-                  <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-                    style={{ background: "hsl(148 60% 38% / 0.1)", border: "1px solid hsl(148 60% 70%)" }}>
-                    <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {absentStudents.length > 0 && (
-              <div>
-                <h3 className="font-bold text-sm mb-2" style={{ color: "hsl(0 80% 45%)" }}>🏕️ Izin/Sakit ({absentStudents.length})</h3>
+            {categories.map((cat) => cat.students.length > 0 && (
+              <div key={cat.label}>
+                <h3 className="font-bold text-sm mb-2" style={{ color: cat.color }}>{cat.icon} {cat.label} ({cat.students.length})</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {absentStudents.map((s) => (
+                  {cat.students.map((s) => (
                     <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-                      style={{ background: "hsl(0 80% 55% / 0.1)", border: "1px solid hsl(0 80% 80%)" }}>
+                      style={{ background: cat.bg, border: `1px solid ${cat.border}` }}>
                       <span>{getGenderAvatar(s.gender)}</span> <span className="flex-1">{s.name}</span> <RoleBadge role={s.role} size="xs" />
                     </div>
                   ))}
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </>
       )}
