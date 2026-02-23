@@ -42,6 +42,7 @@ export interface QuestResult {
 }
 
 export type StudentScores = Record<string, number>; // studentId -> score
+export type PiketSchedule = Record<string, number[]>; // dayKey -> studentIds
 
 interface GameDataContextType {
   students: Student[];
@@ -66,8 +67,8 @@ interface GameDataContextType {
 
   piketTasks: PiketTask[];
   savePiketTasks: (tasks: PiketTask[]) => void;
-  piketMemberIds: number[];
-  savePiketMemberIds: (ids: number[]) => void;
+  piketMemberIds: PiketSchedule;
+  savePiketMemberIds: (schedule: PiketSchedule) => void;
 }
 
 const GameDataContext = createContext<GameDataContextType | null>(null);
@@ -79,7 +80,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
   const [studentScores, setStudentScores] = useState<StudentScores>({});
   const [piketTasks, setPiketTasks] = useState<PiketTask[]>([]);
-  const [piketMemberIds, setPiketMemberIds] = useState<number[]>([]);
+  const [piketMemberIds, setPiketMemberIds] = useState<PiketSchedule>({});
   const [loading, setLoading] = useState(true);
 
   // Load initial data from DB
@@ -124,7 +125,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
           setPiketTasks(gs.piket_tasks as PiketTask[]);
         }
         if (gs.piket_member_ids) {
-          setPiketMemberIds(gs.piket_member_ids as number[]);
+          setPiketMemberIds(gs.piket_member_ids as PiketSchedule);
         }
       }
       setLoading(false);
@@ -215,10 +216,10 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }).eq("id", 1);
   }, []);
 
-  const savePiketMemberIds = useCallback(async (ids: number[]) => {
-    setPiketMemberIds(ids);
+  const savePiketMemberIds = useCallback(async (schedule: PiketSchedule) => {
+    setPiketMemberIds(schedule);
     await supabase.from("game_state").update({
-      piket_member_ids: ids as any,
+      piket_member_ids: schedule as any,
       updated_at: new Date().toISOString(),
     }).eq("id", 1);
   }, []);

@@ -476,6 +476,16 @@ function PengaturanPiket() {
   const { students, piketTasks, savePiketTasks, piketMemberIds, savePiketMemberIds } = useGameData();
   const [newTaskLabel, setNewTaskLabel] = useState("");
   const [newTaskEmoji, setNewTaskEmoji] = useState("🧹");
+  const [activeDay, setActiveDay] = useState("senin");
+
+  const DAYS = [
+    { key: "senin", label: "Senin" },
+    { key: "selasa", label: "Selasa" },
+    { key: "rabu", label: "Rabu" },
+    { key: "kamis", label: "Kamis" },
+    { key: "jumat", label: "Jumat" },
+    { key: "sabtu", label: "Sabtu" },
+  ];
 
   const handleAddTask = () => {
     if (!newTaskLabel.trim()) return;
@@ -489,16 +499,17 @@ function PengaturanPiket() {
     savePiketTasks(piketTasks.filter((t) => t.id !== id));
   };
 
+  const currentDayMembers = piketMemberIds[activeDay] || [];
+
   const toggleMember = (studentId: number) => {
-    if (piketMemberIds.includes(studentId)) {
-      savePiketMemberIds(piketMemberIds.filter((id) => id !== studentId));
-    } else {
-      savePiketMemberIds([...piketMemberIds, studentId]);
-    }
+    const updated = currentDayMembers.includes(studentId)
+      ? currentDayMembers.filter((id) => id !== studentId)
+      : [...currentDayMembers, studentId];
+    savePiketMemberIds({ ...piketMemberIds, [activeDay]: updated });
   };
 
-  const selectAllMembers = () => savePiketMemberIds(students.map((s) => s.id));
-  const clearAllMembers = () => savePiketMemberIds([]);
+  const selectAllForDay = () => savePiketMemberIds({ ...piketMemberIds, [activeDay]: students.map((s) => s.id) });
+  const clearForDay = () => savePiketMemberIds({ ...piketMemberIds, [activeDay]: [] });
 
   return (
     <div>
@@ -510,15 +521,12 @@ function PengaturanPiket() {
           📝 Daftar Tugas Piket ({piketTasks.length})
         </h3>
 
-        {/* Add task */}
         <div className="flex flex-wrap gap-2 mb-4">
           <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid hsl(38 40% 80%)" }}>
             {TASK_EMOJIS.map((e) => (
               <button key={e} onClick={() => setNewTaskEmoji(e)}
                 className="px-2 py-2 text-sm transition-all"
-                style={{
-                  background: newTaskEmoji === e ? "hsl(43 96% 50%)" : "hsl(38 60% 96%)",
-                }}>
+                style={{ background: newTaskEmoji === e ? "hsl(43 96% 50%)" : "hsl(38 60% 96%)" }}>
                 {e}
               </button>
             ))}
@@ -533,7 +541,6 @@ function PengaturanPiket() {
           </button>
         </div>
 
-        {/* Task list */}
         <div className="space-y-2 max-h-64 overflow-y-auto guild-scroll pr-1">
           {piketTasks.length === 0 && (
             <p className="text-center text-sm py-4 font-semibold" style={{ color: "hsl(28 30% 55%)" }}>
@@ -556,18 +563,40 @@ function PengaturanPiket() {
         </div>
       </div>
 
-      {/* ─── Anggota Piket Harian ─── */}
+      {/* ─── Jadwal Anggota Piket Per Hari ─── */}
       <div>
+        <h3 className="font-bold text-sm mb-3 flex items-center gap-2" style={{ color: "hsl(148 60% 30%)" }}>
+          📅 Jadwal Anggota Piket Per Hari
+        </h3>
+
+        {/* Day tabs */}
+        <div className="flex flex-wrap gap-1 mb-4">
+          {DAYS.map((day) => {
+            const count = (piketMemberIds[day.key] || []).length;
+            return (
+              <button key={day.key} onClick={() => setActiveDay(day.key)}
+                className="px-3 py-2 rounded-xl text-xs font-bold transition-all"
+                style={{
+                  background: activeDay === day.key ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 42%))" : "hsl(38 55% 95%)",
+                  color: activeDay === day.key ? "hsl(28 50% 10%)" : "hsl(28 40% 40%)",
+                  border: `2px solid ${activeDay === day.key ? "hsl(43 96% 50%)" : "hsl(38 40% 80%)"}`,
+                }}>
+                {day.label} {count > 0 && <span className="ml-1 opacity-70">({count})</span>}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "hsl(148 60% 30%)" }}>
-            👥 Anggota Piket Hari Ini ({piketMemberIds.length}/{students.length})
-          </h3>
+          <span className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>
+            {currentDayMembers.length} siswa dipilih untuk hari {DAYS.find((d) => d.key === activeDay)?.label}
+          </span>
           <div className="flex gap-2">
-            <button onClick={selectAllMembers} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
+            <button onClick={selectAllForDay} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
               style={{ background: "hsl(148 60% 38% / 0.1)", border: "1.5px solid hsl(148 60% 60%)", color: "hsl(148 60% 30%)" }}>
               Pilih Semua
             </button>
-            <button onClick={clearAllMembers} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
+            <button onClick={clearForDay} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
               style={{ background: "hsl(0 80% 55% / 0.1)", border: "1.5px solid hsl(0 80% 70%)", color: "hsl(0 80% 45%)" }}>
               Hapus Semua
             </button>
@@ -576,7 +605,7 @@ function PengaturanPiket() {
 
         <div className="space-y-2 max-h-72 overflow-y-auto guild-scroll pr-1">
           {students.map((s, i) => {
-            const selected = piketMemberIds.includes(s.id);
+            const selected = currentDayMembers.includes(s.id);
             return (
               <div key={s.id} onClick={() => toggleMember(s.id)}
                 className="flex items-center gap-3 rounded-xl px-4 py-3 cursor-pointer transition-all"
