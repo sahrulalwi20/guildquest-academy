@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import SuccessModal from "@/components/SuccessModal";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
-import { ScrollText, RotateCcw, Swords } from "lucide-react";
+import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
+import { ScrollText, RotateCcw, Swords, Shield } from "lucide-react";
 
 interface QuestField {
   id: string;
@@ -53,23 +54,35 @@ export default function ActivityC() {
   const requiredFields = questFields.filter((f) => f.id !== "note");
   const allFilled = requiredFields.every((f) => values[f.id]?.trim());
 
-  const { addXP, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, damageDailyBoss, isSaturday } = useXP();
-  const { saveQuest, studentScores } = useGameData();
+  const { addXP, isSaturday } = useXP();
+  const { saveQuest, studentScores, students } = useGameData();
+  const battle = useBattleLogic();
 
   const dailyMonster = getDailyMonster();
-  const dailyHpPercent = (dailyBossHP / dailyBossMaxHP) * 100;
-  const bossHpPercent = (bossHP / bossMaxHP) * 100;
+  const dailyHpPercent = (battle.dailyBossHP / battle.DEFAULT_DAILY_BOSS_HP) * 100;
+  const bossHpPercent = (battle.weeklyBossHP / battle.DEFAULT_WEEKLY_BOSS_HP) * 100;
 
   const handleSubmit = () => {
     if (!allFilled) return;
     saveQuest(values);
 
-    // Damage = sum of individual student scores
-    const totalScoreDamage = Object.values(studentScores).reduce((sum, v) => sum + (v || 0), 0);
-    const damage = totalScoreDamage > 0 ? totalScoreDamage : Math.min(Math.max(parseInt(values.avg) || 0, 0), 100);
+    // Build BattleStudent array from present students with scores
+    const battleStudents: BattleStudent[] = students
+      .filter((s) => studentScores[String(s.id)] !== undefined && studentScores[String(s.id)] > 0)
+      .map((s) => ({
+        id: s.id,
+        nama: s.name,
+        role: s.role as BattleStudent["role"],
+        score: studentScores[String(s.id)] || 0,
+      }));
+
+    // Calculate total damage for display
+    const { totalClassAtk } = battle.calcClassTotals(battleStudents);
+    const damage = Math.round(totalClassAtk);
     setLastDamage(damage);
 
-    damageDailyBoss(damage);
+    // Execute battle via new system
+    battle.executeDailyBattle(battleStudents);
 
     setShaking(true);
     setShowCritical(true);
@@ -110,15 +123,15 @@ export default function ActivityC() {
           <h2 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: dailyMonster.color }}>
             {dailyMonster.emoji} Monster Harian: {dailyMonster.name}
           </h2>
-          <div className="text-7xl mb-4" style={{ filter: dailyBossHP <= 0 ? "grayscale(1) opacity(0.4)" : "none" }}>
-            {dailyBossHP <= 0 ? "💀" : dailyMonster.emoji}
+          <div className="text-7xl mb-4" style={{ filter: battle.dailyBossHP <= 0 ? "grayscale(1) opacity(0.4)" : "none" }}>
+            {battle.dailyBossHP <= 0 ? "💀" : dailyMonster.emoji}
           </div>
 
           {/* Daily HP Bar */}
           <div className="max-w-sm mx-auto">
             <div className="flex justify-between text-xs font-bold mb-1">
               <span style={{ color: dailyMonster.color }}>HP</span>
-              <span style={{ color: dailyMonster.color }}>{dailyBossHP} / {dailyBossMaxHP}</span>
+              <span style={{ color: dailyMonster.color }}>{battle.dailyBossHP} / {battle.DEFAULT_DAILY_BOSS_HP}</span>
             </div>
             <div className="w-full h-5 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)", border: `2px solid ${dailyMonster.color}44` }}>
               <div className="h-full rounded-full transition-all duration-700"
@@ -134,7 +147,7 @@ export default function ActivityC() {
             </div>
           )}
 
-          {dailyBossHP <= 0 && (
+          {battle.dailyBossHP <= 0 && (
             <p className="mt-3 text-sm font-bold" style={{ color: "hsl(148 60% 60%)" }}>
               🏆 Monster harian dikalahkan! Damage terakumulasi!
             </p>
@@ -155,7 +168,7 @@ export default function ActivityC() {
                   Boss Mingguan
                 </span>
                 <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>
-                  HP: {bossHP} / {bossMaxHP}
+                  HP: {battle.weeklyBossHP} / {battle.DEFAULT_WEEKLY_BOSS_HP}
                 </span>
               </div>
               <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
@@ -164,7 +177,7 @@ export default function ActivityC() {
               </div>
               <div className="flex justify-between mt-2">
                 <span className="text-xs font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
-                  ⚡ Akumulasi Damage: {accumulatedDamage}
+                  ⚡ Akumulasi Damage: {battle.weeklyDamageBank} | 🛡️ Bank Perisai: {battle.weeklyShieldBank}
                 </span>
                 <span className="text-xs font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(270 30% 60%)" }}>
                   {isSaturday ? "🔥 Hari Sabtu — Serang Boss!" : "📅 Damage dikirim hari Sabtu"}
@@ -264,7 +277,7 @@ export default function ActivityC() {
               ⚔️ Damage ke {dailyMonster.name}: -{lastDamage} HP
             </p>
             <p className="mt-1 text-sm font-bold" style={{ color: "hsl(43 96% 50%)" }}>
-              ⚡ Total akumulasi damage: {accumulatedDamage}
+              ⚡ Bank Damage: {battle.weeklyDamageBank} | 🛡️ Bank Perisai: {battle.weeklyShieldBank}
             </p>
           </div>
         )}
@@ -277,7 +290,7 @@ export default function ActivityC() {
           navigate("/penutup");
         }}
         title="Quest Terkumpul! 📜⚔️"
-        message={`Laporan diserahkan! ${dailyMonster.name} terkena ${lastDamage} damage! Akumulasi: ${accumulatedDamage}`}
+        message={`Laporan diserahkan! ${dailyMonster.name} terkena ${lastDamage} ATK! Bank Damage: ${battle.weeklyDamageBank}`}
         xp={50}
       />
 
