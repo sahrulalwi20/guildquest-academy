@@ -20,6 +20,8 @@ export type Database = {
           attendance_absent: number[] | null
           attendance_present: number[] | null
           attendance_timestamp: string | null
+          battle_daily_boss_hp: number
+          battle_log: Json
           boss_hp: number
           completed_absensi: boolean
           completed_piket: boolean
@@ -27,6 +29,7 @@ export type Database = {
           daily_boss_hp: number
           daily_boss_max_hp: number
           gold: number
+          guild_hp: number
           id: number
           last_daily_reset: string
           last_weekly_reset: string
@@ -38,12 +41,17 @@ export type Database = {
           timezone: string
           total_xp: number
           updated_at: string
+          weekly_boss_hp: number
+          weekly_damage_bank: number
+          weekly_shield_bank: number
         }
         Insert: {
           accumulated_damage?: number
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
+          battle_daily_boss_hp?: number
+          battle_log?: Json
           boss_hp?: number
           completed_absensi?: boolean
           completed_piket?: boolean
@@ -51,6 +59,7 @@ export type Database = {
           daily_boss_hp?: number
           daily_boss_max_hp?: number
           gold?: number
+          guild_hp?: number
           id?: number
           last_daily_reset?: string
           last_weekly_reset?: string
@@ -62,12 +71,17 @@ export type Database = {
           timezone?: string
           total_xp?: number
           updated_at?: string
+          weekly_boss_hp?: number
+          weekly_damage_bank?: number
+          weekly_shield_bank?: number
         }
         Update: {
           accumulated_damage?: number
           attendance_absent?: number[] | null
           attendance_present?: number[] | null
           attendance_timestamp?: string | null
+          battle_daily_boss_hp?: number
+          battle_log?: Json
           boss_hp?: number
           completed_absensi?: boolean
           completed_piket?: boolean
@@ -75,6 +89,7 @@ export type Database = {
           daily_boss_hp?: number
           daily_boss_max_hp?: number
           gold?: number
+          guild_hp?: number
           id?: number
           last_daily_reset?: string
           last_weekly_reset?: string
@@ -86,6 +101,9 @@ export type Database = {
           timezone?: string
           total_xp?: number
           updated_at?: string
+          weekly_boss_hp?: number
+          weekly_damage_bank?: number
+          weekly_shield_bank?: number
         }
         Relationships: []
       }
