@@ -73,6 +73,7 @@ export default function Admin() {
 /* ── Rekap Absensi ── */
 function RekapAbsensi() {
   const { attendanceResult, students } = useGameData();
+  const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   if (!attendanceResult) {
     return <EmptyState icon="📋" message="Belum ada data absensi. Selesaikan Misi Absensi terlebih dahulu!" />;
@@ -80,6 +81,11 @@ function RekapAbsensi() {
 
   const presentStudents = students.filter((s) => attendanceResult.present.includes(s.id));
   const absentStudents = students.filter((s) => attendanceResult.absent.includes(s.id));
+
+  const formatDateLabel = () => {
+    const d = new Date(exportDate + "T00:00:00");
+    return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  };
 
   const getAbsensiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Status"];
@@ -95,17 +101,17 @@ function RekapAbsensi() {
 
   const exportAbsensiCsv = () => {
     const { headers, rows } = getAbsensiData();
-    downloadCsv(`Rekap_Absensi_${attendanceResult.timestamp.replace(/[/: ]/g, "-")}`, headers, rows);
+    downloadCsv(`Rekap_Absensi_${exportDate}`, headers, rows);
   };
 
   const exportAbsensiPdf = () => {
     const { headers, rows } = getAbsensiData();
-    downloadPdf(`Rekap_Absensi_${attendanceResult.timestamp.replace(/[/: ]/g, "-")}`, "Rekap Absensi", headers, rows, `Waktu: ${attendanceResult.timestamp} | Hadir: ${presentStudents.length} | Izin/Sakit: ${absentStudents.length}`);
+    downloadPdf(`Rekap_Absensi_${exportDate}`, "Rekap Absensi", headers, rows, `Tanggal: ${formatDateLabel()} | Hadir: ${presentStudents.length} | Izin/Sakit: ${absentStudents.length}`);
   };
 
   return (
     <div>
-      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} onExportCsv={exportAbsensiCsv} onExportPdf={exportAbsensiPdf} />
+      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} exportDate={exportDate} onExportDateChange={setExportDate} onExportCsv={exportAbsensiCsv} onExportPdf={exportAbsensiPdf} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
@@ -146,10 +152,16 @@ function RekapAbsensi() {
 /* ── Rekap Piket ── */
 function RekapPiket() {
   const { piketResult } = useGameData();
+  const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   if (!piketResult) {
     return <EmptyState icon="🧹" message="Belum ada data piket. Selesaikan Misi Piket terlebih dahulu!" />;
   }
+
+  const formatDateLabel = () => {
+    const d = new Date(exportDate + "T00:00:00");
+    return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  };
 
   const getPiketData = () => {
     const headers = ["No", "Tugas", "Nama Siswa"];
@@ -159,17 +171,17 @@ function RekapPiket() {
 
   const exportPiketCsv = () => {
     const { headers, rows } = getPiketData();
-    downloadCsv(`Rekap_Piket_${piketResult.timestamp.replace(/[/: ]/g, "-")}`, headers, rows);
+    downloadCsv(`Rekap_Piket_${exportDate}`, headers, rows);
   };
 
   const exportPiketPdf = () => {
     const { headers, rows } = getPiketData();
-    downloadPdf(`Rekap_Piket_${piketResult.timestamp.replace(/[/: ]/g, "-")}`, "Rekap Piket", headers, rows, `Waktu: ${piketResult.timestamp}`);
+    downloadPdf(`Rekap_Piket_${exportDate}`, "Rekap Piket", headers, rows, `Tanggal: ${formatDateLabel()}`);
   };
 
   return (
     <div>
-      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} onExportCsv={exportPiketCsv} onExportPdf={exportPiketPdf} />
+      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} exportDate={exportDate} onExportDateChange={setExportDate} onExportCsv={exportPiketCsv} onExportPdf={exportPiketPdf} />
       <div className="space-y-2">
         {piketResult.connections.map((c, i) => (
           <div key={i} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
@@ -188,12 +200,18 @@ function RekapPiket() {
 /* ── Rekap Nilai ── */
 function RekapNilai() {
   const { students, studentScores } = useGameData();
+  const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const hasScores = Object.keys(studentScores).length > 0;
 
   if (!hasScores) {
     return <EmptyState icon="📊" message="Belum ada data nilai. Masukkan nilai siswa di halaman Quest terlebih dahulu!" />;
   }
+
+  const formatDateLabel = () => {
+    const d = new Date(exportDate + "T00:00:00");
+    return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  };
 
   const getNilaiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Nilai"];
@@ -209,19 +227,17 @@ function RekapNilai() {
 
   const exportNilaiCsv = () => {
     const { headers, rows } = getNilaiData();
-    const timestamp = new Date().toLocaleString("id-ID").replace(/[/: ]/g, "-");
-    downloadCsv(`Rekap_Nilai_${timestamp}`, headers, rows);
+    downloadCsv(`Rekap_Nilai_${exportDate}`, headers, rows);
   };
 
   const exportNilaiPdf = () => {
     const { headers, rows } = getNilaiData();
-    const timestamp = new Date().toLocaleString("id-ID");
-    downloadPdf(`Rekap_Nilai_${timestamp.replace(/[/: ]/g, "-")}`, "Rekap Nilai Siswa", headers, rows, `Waktu: ${timestamp}`);
+    downloadPdf(`Rekap_Nilai_${exportDate}`, "Rekap Nilai Siswa", headers, rows, `Tanggal: ${formatDateLabel()}`);
   };
 
   return (
     <div>
-      <SectionHeader icon="📊" title="Rekap Nilai Siswa" onExportCsv={exportNilaiCsv} onExportPdf={exportNilaiPdf} />
+      <SectionHeader icon="📊" title="Rekap Nilai Siswa" exportDate={exportDate} onExportDateChange={setExportDate} onExportCsv={exportNilaiCsv} onExportPdf={exportNilaiPdf} />
 
       <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
         {students.map((s, i) => {
@@ -716,31 +732,47 @@ function PengaturanLibur() {
 }
 
 /* ── Reusable sub-components ── */
-function SectionHeader({ icon, title, timestamp, onExportCsv, onExportPdf }: { icon: string; title: string; timestamp?: string; onExportCsv?: () => void; onExportPdf?: () => void }) {
+function SectionHeader({ icon, title, timestamp, exportDate, onExportDateChange, onExportCsv, onExportPdf }: {
+  icon: string; title: string; timestamp?: string;
+  exportDate?: string; onExportDateChange?: (date: string) => void;
+  onExportCsv?: () => void; onExportPdf?: () => void;
+}) {
   return (
-    <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-      <h2 className="font-bold text-lg flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
-        {icon} {title}
-      </h2>
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className="mb-6 space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="font-bold text-lg flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+          {icon} {title}
+        </h2>
         {timestamp && (
           <span className="text-xs font-semibold px-3 py-1 rounded-full" style={{ background: "hsl(43 96% 50% / 0.15)", color: "hsl(43 96% 35%)" }}>
             🕐 {timestamp}
           </span>
         )}
-        {onExportCsv && (
-          <button onClick={onExportCsv} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
-            style={{ background: "hsl(148 60% 38%)", color: "white" }}>
-            <Download className="w-3.5 h-3.5" /> CSV
-          </button>
-        )}
-        {onExportPdf && (
-          <button onClick={onExportPdf} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
-            style={{ background: "hsl(0 70% 50%)", color: "white" }}>
-            <Download className="w-3.5 h-3.5" /> PDF
-          </button>
-        )}
       </div>
+      {(onExportCsv || onExportPdf) && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {exportDate !== undefined && onExportDateChange && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold" style={{ color: "hsl(28 40% 40%)" }}>📅 Tanggal:</span>
+              <input type="date" value={exportDate} onChange={(e) => onExportDateChange(e.target.value)}
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold outline-none"
+                style={{ background: "hsl(38 60% 96%)", border: "1.5px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }} />
+            </div>
+          )}
+          {onExportCsv && (
+            <button onClick={onExportCsv} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
+              style={{ background: "hsl(148 60% 38%)", color: "white" }}>
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+          )}
+          {onExportPdf && (
+            <button onClick={onExportPdf} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
+              style={{ background: "hsl(0 70% 50%)", color: "white" }}>
+              <Download className="w-3.5 h-3.5" /> PDF
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
