@@ -24,15 +24,20 @@ export default function ActivityB() {
   // Use configured tasks or fallback to defaults
   const tasks = piketTasks.length > 0 ? piketTasks : DEFAULT_TASKS;
 
-  // Use configured members or fallback to first N students (matching task count)
+  // Map JS day (0=Sun..6=Sat) to schedule key
+  const DAY_KEYS = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
+  const todayKey = DAY_KEYS[new Date().getDay()];
+  const todayMemberIds = piketMemberIds[todayKey] || [];
+
+  // Use today's scheduled members or fallback to first N students
   const names = useMemo(() => {
-    const memberStudents = piketMemberIds.length > 0
-      ? students.filter((s) => piketMemberIds.includes(s.id))
+    const memberStudents = todayMemberIds.length > 0
+      ? students.filter((s) => todayMemberIds.includes(s.id))
       : students.slice(0, tasks.length);
     return memberStudents.map((s, i) => ({
       id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: getGenderAvatar(s.gender), role: s.role,
     }));
-  }, [students, piketMemberIds, tasks.length]);
+  }, [students, todayMemberIds, tasks.length]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
