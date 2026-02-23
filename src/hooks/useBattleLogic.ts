@@ -1,11 +1,13 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 // ─── Constants ───────────────────────────────────────────────────────
 const DEFAULT_GUILD_HP = 1000;
-const DEFAULT_DAILY_BOSS_HP = 150;
-const DEFAULT_WEEKLY_BOSS_HP = 1000;
-const WEEKLY_BOSS_ULTIMATE_DAMAGE = 500;
+
+// ─── Dynamic Scaling Multipliers ─────────────────────────────────────
+const DAILY_HP_PER_STUDENT = 7;
+const WEEKLY_HP_PER_STUDENT = 20;
+const COUNTER_ATTACK_PER_STUDENT = 40;
 
 // ─── Role Base Stats ─────────────────────────────────────────────────
 const BASE_STATS = {
@@ -55,16 +57,21 @@ function calcClassTotals(students: BattleStudent[]) {
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────
-export function useBattleLogic() {
+export function useBattleLogic(totalStudents: number = 0) {
   const [state, setState] = useState<BattleState>({
     guildHP: DEFAULT_GUILD_HP,
     weeklyDamageBank: 0,
     weeklyShieldBank: 0,
-    dailyBossHP: DEFAULT_DAILY_BOSS_HP,
-    weeklyBossHP: DEFAULT_WEEKLY_BOSS_HP,
+    dailyBossHP: 0,
+    weeklyBossHP: 0,
     battleLog: [],
   });
   const [loading, setLoading] = useState(true);
+
+  // ─── Dynamic Scaling ───────────────────────────────────────────────
+  const dynamicDailyBossHP = useMemo(() => totalStudents * DAILY_HP_PER_STUDENT, [totalStudents]);
+  const dynamicWeeklyBossHP = useMemo(() => totalStudents * WEEKLY_HP_PER_STUDENT, [totalStudents]);
+  const bossCounterAttack = useMemo(() => totalStudents * COUNTER_ATTACK_PER_STUDENT, [totalStudents]);
 
   // ─── Load from DB ──────────────────────────────────────────────────
   useEffect(() => {
@@ -80,8 +87,8 @@ export function useBattleLogic() {
           guildHP: (data as any).guild_hp ?? DEFAULT_GUILD_HP,
           weeklyDamageBank: (data as any).weekly_damage_bank ?? 0,
           weeklyShieldBank: (data as any).weekly_shield_bank ?? 0,
-          dailyBossHP: (data as any).battle_daily_boss_hp ?? DEFAULT_DAILY_BOSS_HP,
-          weeklyBossHP: (data as any).weekly_boss_hp ?? DEFAULT_WEEKLY_BOSS_HP,
+          dailyBossHP: (data as any).battle_daily_boss_hp ?? 0,
+          weeklyBossHP: (data as any).weekly_boss_hp ?? 0,
           battleLog: ((data as any).battle_log as string[]) ?? [],
         });
       }
@@ -111,24 +118,24 @@ export function useBattleLogic() {
         const log = [...prev.battleLog];
         let { guildHP, weeklyDamageBank, weeklyShieldBank } = prev;
 
-        if (totalClassAtk >= prev.dailyBossHP) {
+        if (totalClassAtk >= dynamicDailyBossHP) {
           // ── Bos Harian Mati ──
-          const sisaAtk = totalClassAtk - prev.dailyBossHP;
+          const sisaAtk = totalClassAtk - dynamicDailyBossHP;
           weeklyDamageBank += sisaAtk;
           weeklyShieldBank += totalClassDef;
           log.push(
-            `⚔️ Bos Harian tumbang! ATK total ${totalClassAtk.toFixed(1)} vs HP ${prev.dailyBossHP}. ` +
+            `⚔️ Bos Harian tumbang! ATK total ${totalClassAtk.toFixed(1)} vs HP ${dynamicDailyBossHP}. ` +
             `Sisa serangan (+${sisaAtk.toFixed(1)} DMG) dan semua perisai (+${totalClassDef.toFixed(1)} DEF) disimpan ke markas.`
           );
         } else {
           // ── Bos Harian Bertahan ──
-          const damageKeMarkas = prev.dailyBossHP - totalClassAtk;
+          const damageKeMarkas = dynamicDailyBossHP - totalClassAtk;
 
           if (totalClassDef >= damageKeMarkas) {
             const sisaDef = totalClassDef - damageKeMarkas;
             weeklyShieldBank += sisaDef;
             log.push(
-              `🛡️ Bos Harian gagal dikalahkan (ATK ${totalClassAtk.toFixed(1)} < HP ${prev.dailyBossHP}). ` +
+              `🛡️ Bos Harian gagal dikalahkan (ATK ${totalClassAtk.toFixed(1)} < HP ${dynamicDailyBossHP}). ` +
               `Perisai berhasil menahan serangan balik! Sisa perisai (+${sisaDef.toFixed(1)}) masuk bank.`
             );
           } else {
@@ -145,7 +152,7 @@ export function useBattleLogic() {
           guildHP,
           weeklyDamageBank,
           weeklyShieldBank,
-          dailyBossHP: DEFAULT_DAILY_BOSS_HP, // reset for next day
+          dailyBossHP: dynamicDailyBossHP, // reset for next day
           weeklyBossHP: prev.weeklyBossHP,
           battleLog: log,
         };
@@ -154,7 +161,7 @@ export function useBattleLogic() {
         return next;
       });
     },
-    [persist]
+    [persist, dynamicDailyBossHP]
   );
 
   // ─── 4. Weekly Boss Raid (Sabtu) ───────────────────────────────────
@@ -162,24 +169,24 @@ export function useBattleLogic() {
     setState((prev) => {
       const log = [...prev.battleLog];
       let { guildHP, weeklyShieldBank } = prev;
-      let weeklyBossHP = prev.weeklyBossHP - prev.weeklyDamageBank;
+      let weeklyBossHP = dynamicWeeklyBossHP - prev.weeklyDamageBank;
 
       if (weeklyBossHP <= 0) {
         weeklyBossHP = 0;
         log.push(
-          `🏆 Bos Mingguan TUMBANG! Bank serangan (${prev.weeklyDamageBank}) menghancurkan bos. Kemenangan besar!`
+          `🏆 Bos Mingguan TUMBANG! Bank serangan (${prev.weeklyDamageBank}) menghancurkan bos (HP: ${dynamicWeeklyBossHP}). Kemenangan besar!`
         );
       } else {
-        // Bos masih hidup → Ultimate 500 damage
+        // Bos masih hidup → Counter Attack
         log.push(
-          `👹 Bos Mingguan masih hidup (sisa HP: ${weeklyBossHP}). Melancarkan Ultimate ${WEEKLY_BOSS_ULTIMATE_DAMAGE} damage!`
+          `👹 Bos Mingguan masih hidup (sisa HP: ${weeklyBossHP}). Melancarkan serangan balik ${bossCounterAttack} damage!`
         );
 
-        if (weeklyShieldBank >= WEEKLY_BOSS_ULTIMATE_DAMAGE) {
-          log.push(`🛡️ Bank perisai (${weeklyShieldBank}) berhasil menahan Ultimate! Markas aman.`);
+        if (weeklyShieldBank >= bossCounterAttack) {
+          log.push(`🛡️ Bank perisai (${weeklyShieldBank}) berhasil menahan serangan balik! Markas aman.`);
           weeklyShieldBank = 0;
         } else {
-          const dmg = WEEKLY_BOSS_ULTIMATE_DAMAGE - weeklyShieldBank;
+          const dmg = bossCounterAttack - weeklyShieldBank;
           guildHP = Math.max(0, guildHP - dmg);
           weeklyShieldBank = 0;
           log.push(`💥 Perisai tidak cukup! Markas terkena ${dmg} damage. Guild HP: ${guildHP}.`);
@@ -190,7 +197,7 @@ export function useBattleLogic() {
         guildHP,
         weeklyDamageBank: 0,
         weeklyShieldBank,
-        dailyBossHP: DEFAULT_DAILY_BOSS_HP,
+        dailyBossHP: dynamicDailyBossHP,
         weeklyBossHP,
         battleLog: log,
       };
@@ -198,7 +205,7 @@ export function useBattleLogic() {
       persist(next);
       return next;
     });
-  }, [persist]);
+  }, [persist, dynamicWeeklyBossHP, dynamicDailyBossHP, bossCounterAttack]);
 
   // ─── 5. Weekly Reset (Senin Pagi) ─────────────────────────────────
   const resetWeeklyCycle = useCallback(async () => {
@@ -209,15 +216,15 @@ export function useBattleLogic() {
         guildHP: prev.guildHP, // Guild HP persists across weeks
         weeklyDamageBank: 0,
         weeklyShieldBank: 0,
-        dailyBossHP: DEFAULT_DAILY_BOSS_HP,
-        weeklyBossHP: DEFAULT_WEEKLY_BOSS_HP,
+        dailyBossHP: dynamicDailyBossHP,
+        weeklyBossHP: dynamicWeeklyBossHP,
         battleLog: log,
       };
 
       persist(next);
       return next;
     });
-  }, [persist]);
+  }, [persist, dynamicDailyBossHP, dynamicWeeklyBossHP]);
 
   // ─── Full Reset (Admin) ───────────────────────────────────────────
   const resetAll = useCallback(async () => {
@@ -225,13 +232,13 @@ export function useBattleLogic() {
       guildHP: DEFAULT_GUILD_HP,
       weeklyDamageBank: 0,
       weeklyShieldBank: 0,
-      dailyBossHP: DEFAULT_DAILY_BOSS_HP,
-      weeklyBossHP: DEFAULT_WEEKLY_BOSS_HP,
+      dailyBossHP: dynamicDailyBossHP,
+      weeklyBossHP: dynamicWeeklyBossHP,
       battleLog: [],
     };
     setState(next);
     await persist(next);
-  }, [persist]);
+  }, [persist, dynamicDailyBossHP, dynamicWeeklyBossHP]);
 
   return {
     ...state,
@@ -243,13 +250,14 @@ export function useBattleLogic() {
     // Expose helpers for UI
     calcClassTotals,
     calcStudentStats,
+    // Dynamic scaling values (for UI display)
+    dynamicDailyBossHP,
+    dynamicWeeklyBossHP,
+    bossCounterAttack,
     // Constants for UI display
     DEFAULT_GUILD_HP,
-    DEFAULT_DAILY_BOSS_HP,
-    DEFAULT_WEEKLY_BOSS_HP,
-    WEEKLY_BOSS_ULTIMATE_DAMAGE,
   };
 }
 
 // Re-export for external use
-export { calcClassTotals, calcStudentStats, BASE_STATS, DEFAULT_GUILD_HP, DEFAULT_DAILY_BOSS_HP, DEFAULT_WEEKLY_BOSS_HP, WEEKLY_BOSS_ULTIMATE_DAMAGE };
+export { calcClassTotals, calcStudentStats, BASE_STATS, DEFAULT_GUILD_HP, DAILY_HP_PER_STUDENT, WEEKLY_HP_PER_STUDENT, COUNTER_ATTACK_PER_STUDENT };

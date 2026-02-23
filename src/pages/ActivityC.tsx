@@ -56,11 +56,11 @@ export default function ActivityC() {
 
   const { addXP, isSaturday } = useXP();
   const { saveQuest, studentScores, students } = useGameData();
-  const battle = useBattleLogic();
+  const battle = useBattleLogic(students.length);
 
   const dailyMonster = getDailyMonster();
-  const dailyHpPercent = (battle.dailyBossHP / battle.DEFAULT_DAILY_BOSS_HP) * 100;
-  const bossHpPercent = (battle.weeklyBossHP / battle.DEFAULT_WEEKLY_BOSS_HP) * 100;
+  const dailyHpPercent = battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0;
+  const bossHpPercent = battle.dynamicWeeklyBossHP > 0 ? (battle.weeklyBossHP / battle.dynamicWeeklyBossHP) * 100 : 0;
 
   const handleSubmit = () => {
     if (!allFilled) return;
@@ -131,7 +131,7 @@ export default function ActivityC() {
           <div className="max-w-sm mx-auto">
             <div className="flex justify-between text-xs font-bold mb-1">
               <span style={{ color: dailyMonster.color }}>HP</span>
-              <span style={{ color: dailyMonster.color }}>{battle.dailyBossHP} / {battle.DEFAULT_DAILY_BOSS_HP}</span>
+              <span style={{ color: dailyMonster.color }}>{battle.dailyBossHP} / {battle.dynamicDailyBossHP}</span>
             </div>
             <div className="w-full h-5 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)", border: `2px solid ${dailyMonster.color}44` }}>
               <div className="h-full rounded-full transition-all duration-700"
@@ -168,7 +168,7 @@ export default function ActivityC() {
                   Boss Mingguan
                 </span>
                 <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>
-                  HP: {battle.weeklyBossHP} / {battle.DEFAULT_WEEKLY_BOSS_HP}
+                  HP: {battle.weeklyBossHP} / {battle.dynamicWeeklyBossHP}
                 </span>
               </div>
               <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
