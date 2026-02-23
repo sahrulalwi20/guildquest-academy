@@ -190,7 +190,7 @@ function RekapPiket() {
 
 /* ── Rekap Nilai ── */
 function RekapNilai() {
-  const { students, studentScores, saveStudentScores } = useGameData();
+  const { students, studentScores, saveStudentScores, scoreSubject } = useGameData();
 
   const handleDeleteScore = (studentId: number) => {
     const updated = { ...studentScores };
@@ -210,12 +210,20 @@ function RekapNilai() {
     return { headers, rows };
   };
 
-  const onCsv = () => { const { headers, rows } = getNilaiData(); downloadCsv(`Rekap_Nilai_${exp.fileTag}`, headers, rows); };
-  const onPdf = () => { const { headers, rows } = getNilaiData(); downloadPdf(`Rekap_Nilai_${exp.fileTag}`, "Rekap Nilai Siswa", headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label}`); };
+  const onCsv = () => { const { headers, rows } = getNilaiData(); downloadCsv(`Rekap_Nilai_${scoreSubject ? scoreSubject + "_" : ""}${exp.fileTag}`, headers, rows); };
+  const onPdf = () => { const { headers, rows } = getNilaiData(); downloadPdf(`Rekap_Nilai_${scoreSubject ? scoreSubject + "_" : ""}${exp.fileTag}`, `Rekap Nilai Siswa${scoreSubject ? " — " + scoreSubject : ""}`, headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label}`); };
 
   return (
     <div>
       <SectionHeader icon="📊" title="Rekap Nilai Siswa" exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
+
+      {scoreSubject && (
+        <div className="mb-3 flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: "hsl(270 40% 95%)", border: "1px solid hsl(270 40% 80%)" }}>
+          <span className="text-base">📚</span>
+          <span className="text-sm font-bold" style={{ color: "hsl(270 40% 30%)" }}>Mata Pelajaran:</span>
+          <span className="text-sm font-semibold" style={{ color: "hsl(270 50% 45%)" }}>{scoreSubject}</span>
+        </div>
+      )}
 
       {!hasScores ? (
         <EmptyState icon="📊" message="Belum ada data nilai. Masukkan nilai siswa di halaman Quest terlebih dahulu!" />

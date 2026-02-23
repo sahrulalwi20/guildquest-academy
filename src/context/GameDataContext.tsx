@@ -65,6 +65,9 @@ interface GameDataContextType {
   saveStudentScores: (scores: StudentScores) => void;
   resetStudentScores: () => void;
 
+  scoreSubject: string;
+  saveScoreSubject: (subject: string) => void;
+
   piketTasks: PiketTask[];
   savePiketTasks: (tasks: PiketTask[]) => void;
   piketMemberIds: PiketSchedule;
@@ -79,6 +82,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
   const [questResult, setQuestResult] = useState<QuestResult | null>(null);
   const [studentScores, setStudentScores] = useState<StudentScores>({});
+  const [scoreSubject, setScoreSubject] = useState("");
   const [piketTasks, setPiketTasks] = useState<PiketTask[]>([]);
   const [piketMemberIds, setPiketMemberIds] = useState<PiketSchedule>({});
   const [loading, setLoading] = useState(true);
@@ -121,6 +125,9 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
           }
           if (gs.student_scores) {
             setStudentScores(gs.student_scores as StudentScores);
+          }
+          if (gs.score_subject) {
+            setScoreSubject(gs.score_subject as string);
           }
           if (gs.piket_tasks) {
             setPiketTasks(gs.piket_tasks as PiketTask[]);
@@ -212,6 +219,14 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }).eq("id", 1);
   }, []);
 
+  const saveScoreSubject = useCallback(async (subject: string) => {
+    setScoreSubject(subject);
+    await supabase.from("game_state").update({
+      score_subject: subject,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+  }, []);
+
   const savePiketTasks = useCallback(async (tasks: PiketTask[]) => {
     setPiketTasks(tasks);
     await supabase.from("game_state").update({
@@ -236,6 +251,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         piketResult, savePiket,
         questResult, saveQuest,
         studentScores, saveStudentScores, resetStudentScores,
+        scoreSubject, saveScoreSubject,
         piketTasks, savePiketTasks,
         piketMemberIds, savePiketMemberIds,
       }}
