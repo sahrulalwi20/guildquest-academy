@@ -86,47 +86,51 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   // Load initial data from DB
   useEffect(() => {
     async function load() {
-      const [studentsRes, stateRes] = await Promise.all([
-        supabase.from("students").select("*").order("sort_order"),
-        supabase.from("game_state").select("*").eq("id", 1).maybeSingle(),
-      ]);
+      try {
+        const [studentsRes, stateRes] = await Promise.all([
+          supabase.from("students").select("*").order("sort_order"),
+          supabase.from("game_state").select("*").eq("id", 1).maybeSingle(),
+        ]);
 
-      if (studentsRes.data) {
-        setStudentsState(studentsRes.data.map((s: any) => ({
-          id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole, gender: (s.gender || "L") as "L" | "P",
-        })));
-      }
+        if (studentsRes.data) {
+          setStudentsState(studentsRes.data.map((s: any) => ({
+            id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole, gender: (s.gender || "L") as "L" | "P",
+          })));
+        }
 
-      if (stateRes.data) {
-        const gs = stateRes.data as any;
-        if (gs.attendance_timestamp) {
-          setAttendanceResult({
-            present: gs.attendance_present || [],
-            absent: gs.attendance_absent || [],
-            timestamp: gs.attendance_timestamp,
-          });
+        if (stateRes.data) {
+          const gs = stateRes.data as any;
+          if (gs.attendance_timestamp) {
+            setAttendanceResult({
+              present: gs.attendance_present || [],
+              absent: gs.attendance_absent || [],
+              timestamp: gs.attendance_timestamp,
+            });
+          }
+          if (gs.piket_timestamp) {
+            setPiketResult({
+              connections: gs.piket_connections || [],
+              timestamp: gs.piket_timestamp,
+            });
+          }
+          if (gs.quest_timestamp) {
+            setQuestResult({
+              answers: gs.quest_answers || {},
+              timestamp: gs.quest_timestamp,
+            });
+          }
+          if (gs.student_scores) {
+            setStudentScores(gs.student_scores as StudentScores);
+          }
+          if (gs.piket_tasks) {
+            setPiketTasks(gs.piket_tasks as PiketTask[]);
+          }
+          if (gs.piket_member_ids) {
+            setPiketMemberIds(gs.piket_member_ids as PiketSchedule);
+          }
         }
-        if (gs.piket_timestamp) {
-          setPiketResult({
-            connections: gs.piket_connections || [],
-            timestamp: gs.piket_timestamp,
-          });
-        }
-        if (gs.quest_timestamp) {
-          setQuestResult({
-            answers: gs.quest_answers || {},
-            timestamp: gs.quest_timestamp,
-          });
-        }
-        if (gs.student_scores) {
-          setStudentScores(gs.student_scores as StudentScores);
-        }
-        if (gs.piket_tasks) {
-          setPiketTasks(gs.piket_tasks as PiketTask[]);
-        }
-        if (gs.piket_member_ids) {
-          setPiketMemberIds(gs.piket_member_ids as PiketSchedule);
-        }
+      } catch (err) {
+        console.error("GameDataProvider load error:", err);
       }
       setLoading(false);
     }
