@@ -156,6 +156,36 @@ export function playFanfare() {
   });
 }
 
+/** Slash / sword strike SFX */
+export function playSlashSound() {
+  const ctx = getCtx();
+  // Noise-like burst via detuned sawtooth
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(800 + Math.random() * 400, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.12);
+  gain.gain.setValueAtTime(0.18, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.15);
+
+  // High-pitched metallic ring
+  const ring = ctx.createOscillator();
+  const ringGain = ctx.createGain();
+  ring.type = "square";
+  ring.frequency.setValueAtTime(2200 + Math.random() * 600, ctx.currentTime);
+  ring.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.08);
+  ringGain.gain.setValueAtTime(0.06, ctx.currentTime);
+  ringGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+  ring.connect(ringGain);
+  ringGain.connect(ctx.destination);
+  ring.start(ctx.currentTime);
+  ring.stop(ctx.currentTime + 0.1);
+}
+
 /** Epic level-up fanfare */
 export function playLevelUp() {
   const ctx = getCtx();

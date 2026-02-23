@@ -6,6 +6,7 @@ import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
 import { getGenderAvatar } from "@/lib/avatar";
+import { playSlashSound } from "@/lib/sounds";
 import { Swords, Shield, Users } from "lucide-react";
 
 const dailyMonsters = [
@@ -90,6 +91,7 @@ export default function ActivityC() {
         setAttackingIndex(globalIdx);
         setAttackedIds((prev) => new Set(prev).add(student.id));
         setShaking(true);
+        try { playSlashSound(); } catch (_) {}
         setTimeout(() => setShaking(false), 300);
       }, idx * DELAY_PER);
     });
