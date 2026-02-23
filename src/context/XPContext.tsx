@@ -116,64 +116,69 @@ export function XPProvider({ children }: { children: ReactNode }) {
   // Load from DB on mount + handle daily/weekly resets
   useEffect(() => {
     async function load() {
-      const { data } = await supabase.from("game_state").select("*").eq("id", 1).maybeSingle();
-      if (data) {
-        const gs = data as any;
-        const xp = gs.total_xp || 0;
-        const level = gs.guild_level || 1;
-        const today = getToday();
-        const dayOfWeek = getDayOfWeek();
+      try {
+        const { data } = await supabase.from("game_state").select("*").eq("id", 1).maybeSingle();
+        if (data) {
+          const gs = data as any;
+          const xp = gs.total_xp || 0;
+          const level = gs.guild_level || 1;
+          const today = getToday();
+          const dayOfWeek = getDayOfWeek();
 
-        // Weekly reset (Monday)
-        let currentBossHP = gs.boss_hp ?? BOSS_MAX_HP;
-        let currentAccDamage = gs.accumulated_damage ?? 0;
-        const lastWeeklyReset = gs.last_weekly_reset || today;
-        if (dayOfWeek === 1 && lastWeeklyReset !== today) {
-          currentBossHP = BOSS_MAX_HP;
-          currentAccDamage = 0;
-          await supabase.from("game_state").update({
-            boss_hp: BOSS_MAX_HP,
-            accumulated_damage: 0,
-            last_weekly_reset: today,
-            updated_at: new Date().toISOString(),
-          }).eq("id", 1);
-        }
-
-        // Daily reset
-        let currentDailyHP = gs.daily_boss_hp ?? DAILY_BOSS_MAX_HP;
-        const lastDailyReset = gs.last_daily_reset || today;
-        if (lastDailyReset !== today) {
-          if (dayOfWeek === 6) {
-            const newBossHP = Math.max(0, currentBossHP - currentAccDamage);
-            currentBossHP = newBossHP;
+          // Weekly reset (Monday)
+          let currentBossHP = gs.boss_hp ?? BOSS_MAX_HP;
+          let currentAccDamage = gs.accumulated_damage ?? 0;
+          const lastWeeklyReset = gs.last_weekly_reset || today;
+          if (dayOfWeek === 1 && lastWeeklyReset !== today) {
+            currentBossHP = BOSS_MAX_HP;
+            currentAccDamage = 0;
             await supabase.from("game_state").update({
-              boss_hp: newBossHP,
+              boss_hp: BOSS_MAX_HP,
+              accumulated_damage: 0,
+              last_weekly_reset: today,
               updated_at: new Date().toISOString(),
             }).eq("id", 1);
           }
-          currentDailyHP = gs.daily_boss_max_hp || DAILY_BOSS_MAX_HP;
-          await supabase.from("game_state").update({
-            daily_boss_hp: currentDailyHP,
-            last_daily_reset: today,
-            completed_quest: false,
-            updated_at: new Date().toISOString(),
-          }).eq("id", 1);
-        }
 
-        setGuildXP(xp);
-        setGuildLevel(level);
-        setGold(gs.gold || 0);
-        setBossHP(currentBossHP);
-        setDailyBossHP(currentDailyHP);
-        setDailyBossMaxHP(gs.daily_boss_max_hp || DAILY_BOSS_MAX_HP);
-        setAccumulatedDamage(currentAccDamage);
-        setCompletedMissions({
-          absensi: gs.completed_absensi || false,
-          piket: gs.completed_piket || false,
-          quest: lastDailyReset !== today ? false : (gs.completed_quest || false),
-        });
-        setDungeonLog(buildDungeonLog(level));
-      } else {
+          // Daily reset
+          let currentDailyHP = gs.daily_boss_hp ?? DAILY_BOSS_MAX_HP;
+          const lastDailyReset = gs.last_daily_reset || today;
+          if (lastDailyReset !== today) {
+            if (dayOfWeek === 6) {
+              const newBossHP = Math.max(0, currentBossHP - currentAccDamage);
+              currentBossHP = newBossHP;
+              await supabase.from("game_state").update({
+                boss_hp: newBossHP,
+                updated_at: new Date().toISOString(),
+              }).eq("id", 1);
+            }
+            currentDailyHP = gs.daily_boss_max_hp || DAILY_BOSS_MAX_HP;
+            await supabase.from("game_state").update({
+              daily_boss_hp: currentDailyHP,
+              last_daily_reset: today,
+              completed_quest: false,
+              updated_at: new Date().toISOString(),
+            }).eq("id", 1);
+          }
+
+          setGuildXP(xp);
+          setGuildLevel(level);
+          setGold(gs.gold || 0);
+          setBossHP(currentBossHP);
+          setDailyBossHP(currentDailyHP);
+          setDailyBossMaxHP(gs.daily_boss_max_hp || DAILY_BOSS_MAX_HP);
+          setAccumulatedDamage(currentAccDamage);
+          setCompletedMissions({
+            absensi: gs.completed_absensi || false,
+            piket: gs.completed_piket || false,
+            quest: lastDailyReset !== today ? false : (gs.completed_quest || false),
+          });
+          setDungeonLog(buildDungeonLog(level));
+        } else {
+          setDungeonLog(buildDungeonLog(1));
+        }
+      } catch (err) {
+        console.error("XPProvider load error:", err);
         setDungeonLog(buildDungeonLog(1));
       }
       setLoading(false);
