@@ -6,6 +6,7 @@ import { useXP } from "@/context/XPContext";
 import { getGenderAvatar } from "@/lib/avatar";
 import { Users, ClipboardList, Settings, Plus, Trash2, Edit2, Check, X, Calendar, Download } from "lucide-react";
 import { downloadCsv } from "@/lib/exportCsv";
+import { downloadPdf } from "@/lib/exportPdf";
 
 const tabs = [
   { id: "absensi", label: "Rekap Absensi", icon: Users },
@@ -80,7 +81,7 @@ function RekapAbsensi() {
   const presentStudents = students.filter((s) => attendanceResult.present.includes(s.id));
   const absentStudents = students.filter((s) => attendanceResult.absent.includes(s.id));
 
-  const exportAbsensi = () => {
+  const getAbsensiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Status"];
     const rows = students.map((s, i) => [
       String(i + 1),
@@ -89,12 +90,22 @@ function RekapAbsensi() {
       s.role,
       attendanceResult.present.includes(s.id) ? "Hadir" : "Izin/Sakit",
     ]);
+    return { headers, rows };
+  };
+
+  const exportAbsensiCsv = () => {
+    const { headers, rows } = getAbsensiData();
     downloadCsv(`Rekap_Absensi_${attendanceResult.timestamp.replace(/[/: ]/g, "-")}`, headers, rows);
+  };
+
+  const exportAbsensiPdf = () => {
+    const { headers, rows } = getAbsensiData();
+    downloadPdf(`Rekap_Absensi_${attendanceResult.timestamp.replace(/[/: ]/g, "-")}`, "Rekap Absensi", headers, rows, `Waktu: ${attendanceResult.timestamp} | Hadir: ${presentStudents.length} | Izin/Sakit: ${absentStudents.length}`);
   };
 
   return (
     <div>
-      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} onExport={exportAbsensi} />
+      <SectionHeader icon="📋" title="Rekap Absensi" timestamp={attendanceResult.timestamp} onExportCsv={exportAbsensiCsv} onExportPdf={exportAbsensiPdf} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <StatCard label="Hadir" value={presentStudents.length} color="hsl(148 60% 38%)" icon="✅" />
@@ -140,15 +151,25 @@ function RekapPiket() {
     return <EmptyState icon="🧹" message="Belum ada data piket. Selesaikan Misi Piket terlebih dahulu!" />;
   }
 
-  const exportPiket = () => {
+  const getPiketData = () => {
     const headers = ["No", "Tugas", "Nama Siswa"];
     const rows = piketResult.connections.map((c, i) => [String(i + 1), c.task, c.studentName]);
+    return { headers, rows };
+  };
+
+  const exportPiketCsv = () => {
+    const { headers, rows } = getPiketData();
     downloadCsv(`Rekap_Piket_${piketResult.timestamp.replace(/[/: ]/g, "-")}`, headers, rows);
+  };
+
+  const exportPiketPdf = () => {
+    const { headers, rows } = getPiketData();
+    downloadPdf(`Rekap_Piket_${piketResult.timestamp.replace(/[/: ]/g, "-")}`, "Rekap Piket", headers, rows, `Waktu: ${piketResult.timestamp}`);
   };
 
   return (
     <div>
-      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} onExport={exportPiket} />
+      <SectionHeader icon="🧹" title="Rekap Piket" timestamp={piketResult.timestamp} onExportCsv={exportPiketCsv} onExportPdf={exportPiketPdf} />
       <div className="space-y-2">
         {piketResult.connections.map((c, i) => (
           <div key={i} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
@@ -174,7 +195,7 @@ function RekapNilai() {
     return <EmptyState icon="📊" message="Belum ada data nilai. Masukkan nilai siswa di halaman Quest terlebih dahulu!" />;
   }
 
-  const exportNilai = () => {
+  const getNilaiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Nilai"];
     const rows = students.map((s, i) => [
       String(i + 1),
@@ -183,13 +204,24 @@ function RekapNilai() {
       s.role,
       String(studentScores[String(s.id)] ?? 0),
     ]);
+    return { headers, rows };
+  };
+
+  const exportNilaiCsv = () => {
+    const { headers, rows } = getNilaiData();
     const timestamp = new Date().toLocaleString("id-ID").replace(/[/: ]/g, "-");
     downloadCsv(`Rekap_Nilai_${timestamp}`, headers, rows);
   };
 
+  const exportNilaiPdf = () => {
+    const { headers, rows } = getNilaiData();
+    const timestamp = new Date().toLocaleString("id-ID");
+    downloadPdf(`Rekap_Nilai_${timestamp.replace(/[/: ]/g, "-")}`, "Rekap Nilai Siswa", headers, rows, `Waktu: ${timestamp}`);
+  };
+
   return (
     <div>
-      <SectionHeader icon="📊" title="Rekap Nilai Siswa" onExport={exportNilai} />
+      <SectionHeader icon="📊" title="Rekap Nilai Siswa" onExportCsv={exportNilaiCsv} onExportPdf={exportNilaiPdf} />
 
       <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
         {students.map((s, i) => {
@@ -684,22 +716,28 @@ function PengaturanLibur() {
 }
 
 /* ── Reusable sub-components ── */
-function SectionHeader({ icon, title, timestamp, onExport }: { icon: string; title: string; timestamp?: string; onExport?: () => void }) {
+function SectionHeader({ icon, title, timestamp, onExportCsv, onExportPdf }: { icon: string; title: string; timestamp?: string; onExportCsv?: () => void; onExportPdf?: () => void }) {
   return (
-    <div className="flex items-center justify-between mb-6">
+    <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
       <h2 className="font-bold text-lg flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
         {icon} {title}
       </h2>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         {timestamp && (
           <span className="text-xs font-semibold px-3 py-1 rounded-full" style={{ background: "hsl(43 96% 50% / 0.15)", color: "hsl(43 96% 35%)" }}>
             🕐 {timestamp}
           </span>
         )}
-        {onExport && (
-          <button onClick={onExport} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
+        {onExportCsv && (
+          <button onClick={onExportCsv} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
             style={{ background: "hsl(148 60% 38%)", color: "white" }}>
-            <Download className="w-3.5 h-3.5" /> Export CSV
+            <Download className="w-3.5 h-3.5" /> CSV
+          </button>
+        )}
+        {onExportPdf && (
+          <button onClick={onExportPdf} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-all hover:opacity-80"
+            style={{ background: "hsl(0 70% 50%)", color: "white" }}>
+            <Download className="w-3.5 h-3.5" /> PDF
           </button>
         )}
       </div>
