@@ -46,6 +46,13 @@ export interface QuestResult {
 export type StudentScores = Record<string, number>; // studentId -> score
 export type PiketSchedule = Record<string, number[]>; // dayKey -> studentIds
 
+export interface ScoreHistoryEntry {
+  id: number;
+  subject: string;
+  scores: StudentScores;
+  created_at: string;
+}
+
 interface GameDataContextType {
   students: Student[];
   setStudents: (students: Student[]) => void;
@@ -70,6 +77,11 @@ interface GameDataContextType {
   scoreSubject: string;
   saveScoreSubject: (subject: string) => void;
 
+  scoreHistory: ScoreHistoryEntry[];
+  addScoreHistory: (subject: string, scores: StudentScores) => Promise<void>;
+  deleteScoreHistory: (id: number) => Promise<void>;
+  loadScoreHistory: () => Promise<void>;
+
   piketTasks: PiketTask[];
   savePiketTasks: (tasks: PiketTask[]) => void;
   piketMemberIds: PiketSchedule;
@@ -87,6 +99,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [scoreSubject, setScoreSubject] = useState("");
   const [piketTasks, setPiketTasks] = useState<PiketTask[]>([]);
   const [piketMemberIds, setPiketMemberIds] = useState<PiketSchedule>({});
+  const [scoreHistory, setScoreHistory] = useState<ScoreHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load initial data from DB
@@ -249,6 +262,24 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }).eq("id", 1);
   }, []);
 
+  const loadScoreHistory = useCallback(async () => {
+    const { data } = await supabase.from("score_history").select("*").order("created_at", { ascending: false });
+    if (data) setScoreHistory(data.map((d: any) => ({ id: d.id, subject: d.subject, scores: d.scores as StudentScores, created_at: d.created_at })));
+  }, []);
+
+  const addScoreHistory = useCallback(async (subject: string, scores: StudentScores) => {
+    const { data } = await supabase.from("score_history").insert({ subject, scores: scores as any }).select().single();
+    if (data) setScoreHistory((prev) => [{ id: data.id, subject: data.subject, scores: data.scores as StudentScores, created_at: data.created_at }, ...prev]);
+  }, []);
+
+  const deleteScoreHistory = useCallback(async (id: number) => {
+    await supabase.from("score_history").delete().eq("id", id);
+    setScoreHistory((prev) => prev.filter((h) => h.id !== id));
+  }, []);
+
+  // Load score history on mount
+  useEffect(() => { loadScoreHistory(); }, [loadScoreHistory]);
+
   return (
     <GameDataContext.Provider
       value={{
@@ -258,6 +289,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         questResult, saveQuest,
         studentScores, saveStudentScores, resetStudentScores,
         scoreSubject, saveScoreSubject,
+        scoreHistory, addScoreHistory, deleteScoreHistory, loadScoreHistory,
         piketTasks, savePiketTasks,
         piketMemberIds, savePiketMemberIds,
       }}

@@ -37,7 +37,7 @@ export default function ActivityC() {
   const [attackedIds, setAttackedIds] = useState<Set<number>>(new Set());
 
   const { addXP, isSaturday } = useXP();
-  const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject } = useGameData();
+  const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject, addScoreHistory } = useGameData();
   const [subject, setSubject] = useState(scoreSubject);
   const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
 
@@ -77,6 +77,7 @@ export default function ActivityC() {
     setIsAttacking(true);
     saveStudentScores(scores);
     saveScoreSubject(subject);
+    addScoreHistory(subject, scores);
 
     const attackers = presentStudents.filter((s) => (scores[String(s.id)] || 0) > 0);
     const battleStudents: BattleStudent[] = attackers.map((s) => ({
