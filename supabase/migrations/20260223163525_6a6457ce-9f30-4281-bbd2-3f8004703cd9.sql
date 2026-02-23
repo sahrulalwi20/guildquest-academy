@@ -1,0 +1,1 @@
+ALTER TABLE public.game_state ADD COLUMN score_subject text NOT NULL DEFAULT '';

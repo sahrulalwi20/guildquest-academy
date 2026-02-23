@@ -7,7 +7,7 @@ import { useGameData } from "@/context/GameDataContext";
 import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
 import { getGenderAvatar } from "@/lib/avatar";
 import { playSlashSound, playImpactSound } from "@/lib/sounds";
-import { Swords, Shield, Users } from "lucide-react";
+import { Swords, Shield, Users, BookOpen } from "lucide-react";
 
 const dailyMonsters = [
   { name: "Slime Kemalasan", emoji: "🟢", color: "hsl(148 60% 40%)" },   // Mon
@@ -37,7 +37,8 @@ export default function ActivityC() {
   const [attackedIds, setAttackedIds] = useState<Set<number>>(new Set());
 
   const { addXP, isSaturday } = useXP();
-  const { attendanceResult, students, saveStudentScores } = useGameData();
+  const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject } = useGameData();
+  const [subject, setSubject] = useState(scoreSubject);
   const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
 
   const dailyMonster = getDailyMonster();
@@ -75,6 +76,7 @@ export default function ActivityC() {
 
     setIsAttacking(true);
     saveStudentScores(scores);
+    saveScoreSubject(subject);
 
     const attackers = presentStudents.filter((s) => (scores[String(s.id)] || 0) > 0);
     const battleStudents: BattleStudent[] = attackers.map((s) => ({
@@ -204,6 +206,30 @@ export default function ActivityC() {
             borderColor: "hsl(38 50% 72%)",
             boxShadow: "0 8px 40px hsl(28 50% 14% / 0.12), inset 0 0 60px hsl(38 40% 88% / 0.5)",
           }}>
+          {/* Subject Input */}
+          <div className="px-6 py-4 border-b-2 flex items-center gap-3"
+            style={{ background: "linear-gradient(90deg, hsl(270 40% 45%), hsl(270 50% 35%))", borderColor: "hsl(270 40% 30%)" }}>
+            <BookOpen className="w-5 h-5" style={{ color: "hsl(270 80% 90%)" }} />
+            <div className="flex-1">
+              <label className="text-xs font-bold mb-1 block" style={{ color: "hsl(270 60% 85%)" }}>📚 Mata Pelajaran</label>
+              <input
+                type="text"
+                placeholder="Contoh: Matematika, IPA, Bahasa Indonesia..."
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                disabled={submitted || isAttacking}
+                className="w-full h-9 rounded-xl px-3 text-sm font-semibold outline-none transition-all disabled:opacity-50"
+                style={{
+                  background: "hsl(270 20% 95%)",
+                  border: "2px solid hsl(270 40% 60% / 0.4)",
+                  color: "hsl(270 40% 20%)",
+                }}
+                onFocus={(e) => { e.target.style.borderColor = "hsl(270 60% 60%)"; e.target.style.boxShadow = "0 0 12px hsl(270 60% 60% / 0.3)"; }}
+                onBlur={(e) => { e.target.style.borderColor = "hsl(270 40% 60% / 0.4)"; e.target.style.boxShadow = "none"; }}
+              />
+            </div>
+          </div>
+
           {/* Header */}
           <div className="px-6 py-4 border-b-2 flex items-center gap-3"
             style={{ background: "linear-gradient(90deg, hsl(43 96% 50%), hsl(38 90% 42%))", borderColor: "hsl(38 90% 35%)" }}>
