@@ -4,8 +4,9 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { useHoliday } from "@/context/HolidayContext";
+import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { Link } from "react-router-dom";
-import { ChevronRight, Shield, Clock, Users, Sparkles, Coins } from "lucide-react";
+import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText } from "lucide-react";
 
 const missionDefs = [
   { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
@@ -14,9 +15,10 @@ const missionDefs = [
 ];
 
 export default function Dashboard() {
-  const { totalXP, level, maxXP, gold, bossHP, bossMaxHP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
+  const { totalXP, level, maxXP, gold, dungeonLog, completedMissions, completedCount, isSaturday } = useXP();
   const { isOffDay, offDayLabel } = useHoliday();
   const { students } = useGameData();
+  const battle = useBattleLogic();
   const currentXP = totalXP % 100 || (totalXP > 0 && totalXP % 100 === 0 ? 100 : 0);
   const activeMissions = 3 - completedCount;
 
@@ -63,47 +65,111 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Daily Monster + Boss HP */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 animate-slide-up ${isOffDay ? "opacity-40 pointer-events-none" : ""}`} style={{ animationDelay: "0.18s" }}>
-          {/* Daily monster */}
-          <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))", borderColor: "hsl(270 40% 40%)" }}>
+        {/* ═══ Battle Panel ═══ */}
+        <div className={`animate-slide-up ${isOffDay ? "opacity-40 pointer-events-none" : ""}`} style={{ animationDelay: "0.18s" }}>
+          <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+            ⚔️ Panel Pertempuran
+          </h2>
+
+          {/* Guild HP */}
+          <div className="rounded-2xl p-4 border-2 mb-4" style={{ background: "linear-gradient(160deg, hsl(148 25% 12%), hsl(148 30% 18%))", borderColor: "hsl(148 40% 30%)" }}>
             <div className="flex items-center gap-3">
-              <span className="text-3xl">{isOffDay ? "😴" : dailyBossHP <= 0 ? "💀" : "👹"}</span>
+              <Heart className="w-7 h-7" style={{ color: "hsl(0 80% 60%)" }} />
               <div className="flex-1">
                 <div className="flex justify-between text-xs font-bold mb-1">
-                  <span style={{ color: "hsl(270 60% 70%)" }}>Monster Harian</span>
-                  <span style={{ color: "hsl(270 60% 70%)" }}>{dailyBossHP}/{dailyBossMaxHP}</span>
+                  <span style={{ color: "hsl(148 60% 70%)" }}>🏰 Guild HP</span>
+                  <span style={{ color: battle.guildHP > 500 ? "hsl(148 60% 70%)" : battle.guildHP > 200 ? "hsl(43 96% 60%)" : "hsl(0 80% 65%)" }}>
+                    {battle.guildHP} / {battle.DEFAULT_GUILD_HP}
+                  </span>
                 </div>
-                <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)" }}>
+                <div className="w-full h-4 rounded-full overflow-hidden" style={{ background: "hsl(148 20% 20%)" }}>
                   <div className="h-full rounded-full transition-all duration-700"
-                    style={{ width: `${(dailyBossHP / dailyBossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
+                    style={{
+                      width: `${(battle.guildHP / battle.DEFAULT_GUILD_HP) * 100}%`,
+                      background: battle.guildHP > 500
+                        ? "linear-gradient(90deg, hsl(148 60% 45%), hsl(148 60% 55%))"
+                        : battle.guildHP > 200
+                        ? "linear-gradient(90deg, hsl(43 96% 45%), hsl(43 96% 55%))"
+                        : "linear-gradient(90deg, hsl(0 80% 45%), hsl(0 80% 55%))",
+                    }} />
                 </div>
-                <p className="text-xs mt-1 font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
-                  {isOffDay ? offDayLabel : `⚡ Akumulasi: ${accumulatedDamage} dmg`}
-                </p>
               </div>
             </div>
           </div>
 
-          {/* Weekly boss */}
-          <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">{isOffDay ? "😴" : "🐲"}</span>
-              <div className="flex-1">
-                <div className="flex justify-between text-xs font-bold mb-1">
-                  <span style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
-                  <span style={{ color: "hsl(0 80% 70%)" }}>{bossHP}/{bossMaxHP}</span>
+          {/* Daily + Weekly Boss side by side */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            {/* Daily Boss */}
+            <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))", borderColor: "hsl(270 40% 40%)" }}>
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{isOffDay ? "😴" : battle.dailyBossHP <= 0 ? "💀" : "👹"}</span>
+                <div className="flex-1">
+                  <div className="flex justify-between text-xs font-bold mb-1">
+                    <span style={{ color: "hsl(270 60% 70%)" }}>Monster Harian</span>
+                    <span style={{ color: "hsl(270 60% 70%)" }}>{battle.dailyBossHP}/{battle.DEFAULT_DAILY_BOSS_HP}</span>
+                  </div>
+                  <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)" }}>
+                    <div className="h-full rounded-full transition-all duration-700"
+                      style={{ width: `${(battle.dailyBossHP / battle.DEFAULT_DAILY_BOSS_HP) * 100}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
+                  </div>
                 </div>
-                <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
-                  <div className="h-full rounded-full transition-all duration-700"
-                    style={{ width: `${(bossHP / bossMaxHP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+              </div>
+            </div>
+
+            {/* Weekly Boss */}
+            <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{isOffDay ? "😴" : battle.weeklyBossHP <= 0 ? "💀" : "🐲"}</span>
+                <div className="flex-1">
+                  <div className="flex justify-between text-xs font-bold mb-1">
+                    <span style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
+                    <span style={{ color: "hsl(0 80% 70%)" }}>{battle.weeklyBossHP}/{battle.DEFAULT_WEEKLY_BOSS_HP}</span>
+                  </div>
+                  <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
+                    <div className="h-full rounded-full transition-all duration-700"
+                      style={{ width: `${(battle.weeklyBossHP / battle.DEFAULT_WEEKLY_BOSS_HP) * 100}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+                  </div>
+                  <p className="text-xs mt-1 font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
+                    {isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Raid setiap Sabtu"}
+                  </p>
                 </div>
-                <p className="text-xs mt-1 font-semibold" style={{ color: isOffDay ? "hsl(28 30% 60%)" : isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
-                  {isOffDay ? offDayLabel : isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Reset setiap Senin"}
-                </p>
               </div>
             </div>
           </div>
+
+          {/* Banks: Damage + Shield */}
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="rounded-2xl p-4 border-2 text-center" style={{ background: "linear-gradient(160deg, hsl(0 30% 14%), hsl(0 25% 18%))", borderColor: "hsl(0 40% 30%)" }}>
+              <Swords className="w-6 h-6 mx-auto mb-1" style={{ color: "hsl(0 80% 60%)" }} />
+              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 60%)" }}>
+                {Math.round(battle.weeklyDamageBank)}
+              </div>
+              <div className="text-xs font-semibold" style={{ color: "hsl(0 40% 60%)" }}>⚡ Bank Damage</div>
+            </div>
+            <div className="rounded-2xl p-4 border-2 text-center" style={{ background: "linear-gradient(160deg, hsl(218 30% 14%), hsl(218 25% 18%))", borderColor: "hsl(218 40% 30%)" }}>
+              <Shield className="w-6 h-6 mx-auto mb-1" style={{ color: "hsl(218 75% 60%)" }} />
+              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(148 60% 60%)" }}>
+                {Math.round(battle.weeklyShieldBank)}
+              </div>
+              <div className="text-xs font-semibold" style={{ color: "hsl(218 40% 60%)" }}>🛡️ Bank Perisai</div>
+            </div>
+          </div>
+
+          {/* Battle Log */}
+          {battle.battleLog.length > 0 && (
+            <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(28 20% 12%), hsl(28 25% 16%))", borderColor: "hsl(28 30% 28%)" }}>
+              <h3 className="text-sm font-bold mb-3 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 60%)" }}>
+                <ScrollText className="w-4 h-4" /> Riwayat Pertempuran
+              </h3>
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-2" style={{ scrollbarWidth: "thin" }}>
+                {[...battle.battleLog].reverse().slice(0, 10).map((entry, i) => (
+                  <p key={i} className="text-xs leading-relaxed" style={{ color: i === 0 ? "hsl(43 80% 75%)" : "hsl(28 20% 55%)" }}>
+                    {entry}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Active missions */}
