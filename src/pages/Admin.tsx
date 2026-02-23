@@ -204,38 +204,89 @@ function RekapPiket() {
 
 /* ── Rekap Nilai ── */
 function RekapNilai() {
-  const { students, studentScores, saveStudentScores, scoreSubject } = useGameData();
+  const { students, studentScores, saveStudentScores, scoreSubject, scoreHistory, deleteScoreHistory } = useGameData();
+  const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null);
+
+  const activeEntry = selectedHistoryId !== null
+    ? scoreHistory.find((h) => h.id === selectedHistoryId)
+    : null;
+
+  const displayScores = activeEntry ? activeEntry.scores : studentScores;
+  const displaySubject = activeEntry ? activeEntry.subject : scoreSubject;
 
   const handleDeleteScore = (studentId: number) => {
+    if (activeEntry) return; // don't edit history entries inline
     const updated = { ...studentScores };
     delete updated[String(studentId)];
     saveStudentScores(updated);
   };
   const exp = useExportLabel();
 
-  const hasScores = Object.keys(studentScores).length > 0;
+  const hasScores = Object.keys(displayScores).length > 0;
 
   const getNilaiData = () => {
     const headers = ["No", "Nama", "Gender", "Role", "Nilai"];
     const rows = students.map((s, i) => [
       String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role,
-      String(studentScores[String(s.id)] ?? 0),
+      String(displayScores[String(s.id)] ?? "-"),
     ]);
     return { headers, rows };
   };
 
-  const onCsv = () => { const { headers, rows } = getNilaiData(); downloadCsv(`Rekap_Nilai_${scoreSubject ? scoreSubject + "_" : ""}${exp.fileTag}`, headers, rows); };
-  const onPdf = () => { const { headers, rows } = getNilaiData(); downloadPdf(`Rekap_Nilai_${scoreSubject ? scoreSubject + "_" : ""}${exp.fileTag}`, `Rekap Nilai Siswa${scoreSubject ? " — " + scoreSubject : ""}`, headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label}`); };
+  const onCsv = () => { const { headers, rows } = getNilaiData(); downloadCsv(`Rekap_Nilai_${displaySubject ? displaySubject + "_" : ""}${exp.fileTag}`, headers, rows); };
+  const onPdf = () => { const { headers, rows } = getNilaiData(); downloadPdf(`Rekap_Nilai_${displaySubject ? displaySubject + "_" : ""}${exp.fileTag}`, `Rekap Nilai Siswa${displaySubject ? " — " + displaySubject : ""}`, headers, rows, `${exp.mode === "date" ? "Tanggal" : "Bulan"}: ${exp.label}`); };
 
   return (
     <div>
       <SectionHeader icon="📊" title="Rekap Nilai Siswa" exp={exp} onExportCsv={onCsv} onExportPdf={onPdf} />
 
-      {scoreSubject && (
+      {/* Score History Selector */}
+      {scoreHistory.length > 0 && (
+        <div className="mb-4">
+          <h3 className="text-xs font-bold mb-2" style={{ color: "hsl(28 40% 40%)" }}>📚 Riwayat Nilai per Mata Pelajaran</h3>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSelectedHistoryId(null)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+              style={{
+                background: selectedHistoryId === null ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 42%))" : "hsl(38 55% 95%)",
+                color: selectedHistoryId === null ? "hsl(28 50% 10%)" : "hsl(28 40% 40%)",
+                border: `2px solid ${selectedHistoryId === null ? "hsl(43 96% 50%)" : "hsl(38 40% 80%)"}`,
+              }}
+            >
+              📋 Terkini
+            </button>
+            {scoreHistory.map((entry) => (
+              <div key={entry.id} className="flex items-center gap-1">
+                <button
+                  onClick={() => setSelectedHistoryId(entry.id)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{
+                    background: selectedHistoryId === entry.id ? "linear-gradient(135deg, hsl(270 40% 50%), hsl(270 50% 40%))" : "hsl(270 40% 96%)",
+                    color: selectedHistoryId === entry.id ? "white" : "hsl(270 40% 35%)",
+                    border: `2px solid ${selectedHistoryId === entry.id ? "hsl(270 50% 50%)" : "hsl(270 30% 80%)"}`,
+                  }}
+                >
+                  📚 {entry.subject || "Tanpa Mapel"} — {new Date(entry.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                </button>
+                <button
+                  onClick={() => { deleteScoreHistory(entry.id); if (selectedHistoryId === entry.id) setSelectedHistoryId(null); }}
+                  className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                  title="Hapus riwayat"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {displaySubject && (
         <div className="mb-3 flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: "hsl(270 40% 95%)", border: "1px solid hsl(270 40% 80%)" }}>
           <span className="text-base">📚</span>
           <span className="text-sm font-bold" style={{ color: "hsl(270 40% 30%)" }}>Mata Pelajaran:</span>
-          <span className="text-sm font-semibold" style={{ color: "hsl(270 50% 45%)" }}>{scoreSubject}</span>
+          <span className="text-sm font-semibold" style={{ color: "hsl(270 50% 45%)" }}>{displaySubject}</span>
         </div>
       )}
 
@@ -244,7 +295,8 @@ function RekapNilai() {
       ) : (
         <div className="space-y-2 max-h-96 overflow-y-auto guild-scroll pr-1">
           {students.map((s, i) => {
-            const score = studentScores[String(s.id)] ?? 0;
+            const score = displayScores[String(s.id)];
+            if (score === undefined && activeEntry) return null; // hide students without scores in history view
             return (
               <div key={s.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
                 style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)", border: "1px solid hsl(38 40% 85%)" }}>
@@ -253,16 +305,18 @@ function RekapNilai() {
                   style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
                 <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
                 <RoleBadge role={s.role} size="xs" />
-                <span className="text-lg font-black min-w-[3rem] text-right" style={{ color: score > 0 ? "hsl(148 60% 35%)" : "hsl(28 30% 60%)" }}>
-                  {score}
+                <span className="text-lg font-black min-w-[3rem] text-right" style={{ color: (score ?? 0) > 0 ? "hsl(148 60% 35%)" : "hsl(28 30% 60%)" }}>
+                  {score ?? 0}
                 </span>
-                <button
-                  onClick={() => handleDeleteScore(s.id)}
-                  className="ml-1 p-1 rounded-full hover:bg-destructive/20 transition-colors"
-                  title={`Hapus nilai ${s.name}`}
-                >
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </button>
+                {!activeEntry && (
+                  <button
+                    onClick={() => handleDeleteScore(s.id)}
+                    className="ml-1 p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                    title={`Hapus nilai ${s.name}`}
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </button>
+                )}
               </div>
             );
           })}

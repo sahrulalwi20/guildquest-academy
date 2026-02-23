@@ -146,6 +146,27 @@ export type Database = {
         }
         Relationships: []
       }
+      score_history: {
+        Row: {
+          created_at: string
+          id: number
+          scores: Json
+          subject: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          scores?: Json
+          subject?: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          scores?: Json
+          subject?: string
+        }
+        Relationships: []
+      }
       students: {
         Row: {
           avatar: string
