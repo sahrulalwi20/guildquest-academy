@@ -186,6 +186,50 @@ export function playSlashSound() {
   ring.stop(ctx.currentTime + 0.1);
 }
 
+/** Heavy impact / explosion when boss takes final damage */
+export function playImpactSound() {
+  const ctx = getCtx();
+
+  // Low rumble boom
+  const boom = ctx.createOscillator();
+  const boomGain = ctx.createGain();
+  boom.type = "sine";
+  boom.frequency.setValueAtTime(80, ctx.currentTime);
+  boom.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.4);
+  boomGain.gain.setValueAtTime(0.3, ctx.currentTime);
+  boomGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+  boom.connect(boomGain);
+  boomGain.connect(ctx.destination);
+  boom.start(ctx.currentTime);
+  boom.stop(ctx.currentTime + 0.5);
+
+  // Crunch / distortion layer
+  const crunch = ctx.createOscillator();
+  const crunchGain = ctx.createGain();
+  crunch.type = "sawtooth";
+  crunch.frequency.setValueAtTime(200, ctx.currentTime);
+  crunch.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.25);
+  crunchGain.gain.setValueAtTime(0.15, ctx.currentTime);
+  crunchGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+  crunch.connect(crunchGain);
+  crunchGain.connect(ctx.destination);
+  crunch.start(ctx.currentTime);
+  crunch.stop(ctx.currentTime + 0.3);
+
+  // High shatter accent
+  const shatter = ctx.createOscillator();
+  const shatterGain = ctx.createGain();
+  shatter.type = "square";
+  shatter.frequency.setValueAtTime(1200 + Math.random() * 400, ctx.currentTime);
+  shatter.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.15);
+  shatterGain.gain.setValueAtTime(0.08, ctx.currentTime);
+  shatterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+  shatter.connect(shatterGain);
+  shatterGain.connect(ctx.destination);
+  shatter.start(ctx.currentTime);
+  shatter.stop(ctx.currentTime + 0.18);
+}
+
 /** Epic level-up fanfare */
 export function playLevelUp() {
   const ctx = getCtx();
