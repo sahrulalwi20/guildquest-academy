@@ -83,13 +83,17 @@ export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: nu
         .maybeSingle();
 
       if (data) {
+        const raw = data as any;
+        const clampedDaily = Math.min(raw.battle_daily_boss_hp ?? 0, dynamicDailyBossHP);
+        const clampedWeekly = Math.min(raw.weekly_boss_hp ?? 0, dynamicWeeklyBossHP);
+
         setState({
-          guildHP: (data as any).guild_hp ?? DEFAULT_GUILD_HP,
-          weeklyDamageBank: (data as any).weekly_damage_bank ?? 0,
-          weeklyShieldBank: (data as any).weekly_shield_bank ?? 0,
-          dailyBossHP: (data as any).battle_daily_boss_hp ?? 0,
-          weeklyBossHP: (data as any).weekly_boss_hp ?? 0,
-          battleLog: ((data as any).battle_log as string[]) ?? [],
+          guildHP: raw.guild_hp ?? DEFAULT_GUILD_HP,
+          weeklyDamageBank: raw.weekly_damage_bank ?? 0,
+          weeklyShieldBank: raw.weekly_shield_bank ?? 0,
+          dailyBossHP: clampedDaily,
+          weeklyBossHP: clampedWeekly,
+          battleLog: (raw.battle_log as string[]) ?? [],
         });
       }
       setLoading(false);
