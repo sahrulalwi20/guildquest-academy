@@ -4,7 +4,8 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData, type PiketTask } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Castle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const DEFAULT_TASKS: PiketTask[] = [
   { id: "t1", label: "🧹 Menyapu", color: "hsl(218 75% 52%)" },
@@ -20,6 +21,7 @@ interface GoldPopup { id: number; x: number; y: number }
 
 export default function ActivityB() {
   const { students, piketTasks, piketMemberIds } = useGameData();
+  const navigate = useNavigate();
 
   // Use configured tasks or fallback to defaults
   const tasks = piketTasks.length > 0 ? piketTasks : DEFAULT_TASKS;
@@ -252,6 +254,22 @@ export default function ActivityB() {
             ✅ Selesaikan Piket
           </button>
         </div>
+      </div>
+
+      {/* Tombol ke Markas Utama */}
+      <div className="text-center mt-6">
+        <button
+          onClick={() => navigate("/markas")}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:scale-105"
+          style={{
+            background: "linear-gradient(135deg, hsl(28 50% 18%), hsl(218 75% 30%))",
+            color: "hsl(43 96% 70%)",
+            boxShadow: "0 4px 15px hsl(28 50% 14% / 0.3)",
+          }}
+        >
+          <Castle className="w-5 h-5" />
+          Kembali ke Markas Utama
+        </button>
       </div>
 
       <SuccessModal

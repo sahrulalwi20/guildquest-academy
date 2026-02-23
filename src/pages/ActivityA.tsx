@@ -4,7 +4,8 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Castle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 type Zone = "unassigned" | "present" | "izin" | "sick" | "alpha";
 
@@ -22,6 +23,7 @@ const ZONES: { key: Zone; label: string; icon: string; color: string; bgColor: s
 
 export default function ActivityA() {
   const { students, saveAttendance } = useGameData();
+  const navigate = useNavigate();
 
   const [members, setMembers] = useState<MemberState[]>(
     students.map((m) => ({ id: m.id, zone: "unassigned" as Zone }))
@@ -229,6 +231,22 @@ export default function ActivityA() {
             ⚠️ Masih ada {inZone("unassigned").length} anggota yang belum dimasukkan!
           </p>
         )}
+      </div>
+
+      {/* Tombol ke Markas Utama */}
+      <div className="text-center mt-6">
+        <button
+          onClick={() => navigate("/markas")}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:scale-105"
+          style={{
+            background: "linear-gradient(135deg, hsl(28 50% 18%), hsl(218 75% 30%))",
+            color: "hsl(43 96% 70%)",
+            boxShadow: "0 4px 15px hsl(28 50% 14% / 0.3)",
+          }}
+        >
+          <Castle className="w-5 h-5" />
+          Kembali ke Markas Utama
+        </button>
       </div>
 
       <SuccessModal
