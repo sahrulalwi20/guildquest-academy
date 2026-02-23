@@ -41,37 +41,39 @@ export default function Navigation() {
         </div>
       </nav>
 
-      {/* Floating vertical nav buttons - top right */}
-      <div className="fixed top-20 right-4 z-50 flex flex-col gap-2">
-        {floatingNavItems.map(({ to, label, icon: Icon }) => {
-          const isActive = location.pathname === to;
-          return (
-            <Tooltip key={to} delayDuration={100}>
-              <TooltipTrigger asChild>
-                <Link
-                  to={to}
-                  className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110"
-                  style={{
-                    background: isActive
-                      ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(43 96% 40%))"
-                      : "linear-gradient(135deg, hsl(28 50% 22%), hsl(28 45% 30%))",
-                    border: `2px solid ${isActive ? "hsl(43 96% 60%)" : "hsl(43 96% 50% / 0.4)"}`,
-                    color: isActive ? "hsl(28 50% 15%)" : "hsl(43 96% 70%)",
-                    boxShadow: isActive
-                      ? "0 4px 15px hsl(43 96% 50% / 0.4)"
-                      : "0 4px 12px hsl(0 0% 0% / 0.3)",
-                  }}
-                >
-                  <Icon className="w-5 h-5" />
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="left" className="font-bold text-sm" style={{ fontFamily: "Cinzel, serif" }}>
-                {label}
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
-      </div>
+      {/* Floating vertical nav buttons - only on main pages */}
+      {["/", "/panduan", "/kreator", "/admin"].includes(location.pathname) && (
+        <div className="fixed top-20 right-4 z-50 flex flex-col gap-2">
+          {floatingNavItems.map(({ to, label, icon: Icon }) => {
+            const isActive = location.pathname === to;
+            return (
+              <Tooltip key={to} delayDuration={100}>
+                <TooltipTrigger asChild>
+                  <Link
+                    to={to}
+                    className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110"
+                    style={{
+                      background: isActive
+                        ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(43 96% 40%))"
+                        : "linear-gradient(135deg, hsl(28 50% 22%), hsl(28 45% 30%))",
+                      border: `2px solid ${isActive ? "hsl(43 96% 60%)" : "hsl(43 96% 50% / 0.4)"}`,
+                      color: isActive ? "hsl(28 50% 15%)" : "hsl(43 96% 70%)",
+                      boxShadow: isActive
+                        ? "0 4px 15px hsl(43 96% 50% / 0.4)"
+                        : "0 4px 12px hsl(0 0% 0% / 0.3)",
+                    }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="left" className="font-bold text-sm" style={{ fontFamily: "Cinzel, serif" }}>
+                  {label}
+                </TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
