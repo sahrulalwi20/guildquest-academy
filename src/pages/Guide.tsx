@@ -1,39 +1,65 @@
-import { BookOpen, Lightbulb, CheckCircle, Info } from "lucide-react";
+import { BookOpen, Lightbulb, CheckCircle, Info, Swords, Shield } from "lucide-react";
 
 const steps = [
   {
     icon: "🏰",
     title: "Buka Markas Utama",
-    desc: "Masuk ke halaman Markas untuk melihat perkembangan Guild Level dan XP Barmu. Semakin banyak misi selesai, semakin tinggi levelnya!",
+    desc: "Masuk ke halaman Markas untuk melihat perkembangan Guild Level, XP Bar, dan Gold. Semakin banyak misi selesai, semakin tinggi level guild-mu!",
   },
   {
     icon: "📋",
     title: "Misi Absensi (Drag & Drop)",
-    desc: "Seret nama anggota ke kotak 'Hadir di Markas' atau 'Misi Luar'. Selesaikan absensi untuk mendapat XP!",
+    desc: "Seret nama anggota ke salah satu dari 4 zona: 🏰 Hadir di Markas, 🏕️ Misi Luar (Izin), 🛏️ Istirahat (Sakit), atau 👻 Hilang Tanpa Jejak (Alpha). Setiap anggota yang masuk zona Hadir memberimu +10 XP. Jika semua hadir, dapatkan bonus +50 XP!",
   },
   {
     icon: "🧹",
     title: "Misi Piket (Cocok Garis)",
-    desc: "Hubungkan garis dari tugas piket ke nama anggota yang bertanggung jawab. Cocokkan semua untuk menyelesaikan misi!",
+    desc: "Hubungkan garis dari tugas piket (Menyapu, Mengepel, dll.) ke nama anggota yang bertugas. Cocokkan semua untuk menyelesaikan misi dan mendapat XP!",
   },
   {
-    icon: "📜",
-    title: "Misi Quest (Isi Rumpang)",
-    desc: "Isi laporan belajar hari ini dengan melengkapi kalimat quest. Jangan lupa isi semua kolom ya, Petualang!",
+    icon: "⚔️",
+    title: "Pertempuran Harian (Quest)",
+    desc: "Masukkan Mata Pelajaran dan nilai tugas setiap pahlawan yang hadir (0–100). Nilai menentukan kekuatan serangan (ATK) dan pertahanan (DEF) berdasarkan peran RPG masing-masing siswa. Serang monster harian untuk mengalahkannya!",
+  },
+  {
+    icon: "🐲",
+    title: "Boss Mingguan (Sabtu)",
+    desc: "Damage dari monster harian terakumulasi sepanjang minggu. Setiap hari Sabtu, akumulasi damage dan perisai dikirim otomatis untuk menyerang Boss Mingguan. Kalahkan boss untuk mendapat XP besar!",
+  },
+  {
+    icon: "📊",
+    title: "Riwayat Nilai & Grafik",
+    desc: "Setiap kali menyerang di Quest, nilai dan mata pelajaran tersimpan otomatis ke riwayat. Guru bisa melihat grafik perkembangan nilai per siswa dan per mata pelajaran di halaman Admin — tersedia grafik Batang, Garis, dan Radar!",
   },
   {
     icon: "🎉",
     title: "Kumpulkan XP & Naik Level",
-    desc: "Setiap misi yang selesai memberimu XP. Kumpulkan cukup XP untuk naik level dan perkuat guildmu!",
+    desc: "Setiap misi yang selesai memberimu XP dan Gold. Kumpulkan cukup XP untuk naik level dan perkuat guild-mu! Pantau progres di XP Bar pada halaman Markas.",
   },
+];
+
+const roles = [
+  { icon: "🛡️", name: "Tank", color: "hsl(218 75% 52%)", desc: "Pertahanan tinggi (DEF ×1.8), serangan sedang (ATK ×0.8). Pelindung guild!" },
+  { icon: "💚", name: "Support", color: "hsl(148 60% 38%)", desc: "Seimbang antara serangan (ATK ×1.0) dan pertahanan (DEF ×1.5). Penyokong tim!" },
+  { icon: "⚔️", name: "DPS", color: "hsl(0 80% 55%)", desc: "Serangan tinggi (ATK ×1.5), pertahanan rendah (DEF ×0.5). Penyerang utama!" },
 ];
 
 const rules = [
   "Selesaikan semua misi setiap hari untuk poin penuh",
-  "Absensi harus dilakukan sebelum jam 08.00",
-  "Piket wajib dikerjakan sesuai jadwal yang telah ditetapkan",
-  "Laporan quest diisi dengan jujur dan lengkap",
-  "Anggota guild yang aktif mendapat bonus XP mingguan",
+  "Absensi dilakukan di awal — pilih Hadir, Izin, Sakit, atau Alpha untuk setiap anggota",
+  "Piket wajib dikerjakan sesuai jadwal mingguan yang diatur guru",
+  "Masukkan nama mata pelajaran saat input nilai di Quest agar tercatat di riwayat",
+  "Anggota yang hadir saja yang bisa memasukkan nilai di Pertempuran Harian",
+  "Guru dapat melihat rekap absensi, piket, dan nilai lengkap dengan ekspor CSV/PDF di halaman Admin",
+  "Semua aktivitas dinonaktifkan otomatis pada hari Minggu dan hari libur nasional",
+];
+
+const adminFeatures = [
+  { icon: "👥", title: "Manajemen Siswa", desc: "Tambah, edit, hapus siswa. Atur nama, peran RPG (Tank/Support/DPS), dan gender." },
+  { icon: "📋", title: "Rekap Absensi", desc: "Lihat data kehadiran dengan kode H (Hadir), I (Izin), S (Sakit), A (Alpha). Ekspor ke CSV/PDF." },
+  { icon: "🧹", title: "Rekap & Jadwal Piket", desc: "Kelola tugas piket dan jadwal mingguan. Lihat rekap hasil piket harian." },
+  { icon: "📊", title: "Rekap & Grafik Nilai", desc: "Lihat riwayat nilai per mata pelajaran, hapus nilai individual, dan visualisasi grafik (Batang/Garis/Radar)." },
+  { icon: "📅", title: "Pengaturan Libur", desc: "Tambah tanggal hari libur nasional agar aktivitas otomatis dinonaktifkan." },
 ];
 
 export default function Guide() {
@@ -92,6 +118,50 @@ export default function Guide() {
           ))}
         </div>
 
+        {/* RPG Roles */}
+        <div
+          className="rounded-2xl p-6 border-2 mb-10"
+          style={{ background: "linear-gradient(135deg, hsl(270 40% 50% / 0.06), hsl(270 40% 50% / 0.02))", borderColor: "hsl(270 40% 50% / 0.3)" }}
+        >
+          <h2 className="text-xl font-bold mb-5 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(270 40% 35%)" }}>
+            <Swords className="w-5 h-5" />
+            Peran RPG & Kekuatan
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {roles.map((role) => (
+              <div key={role.name} className="rounded-xl p-4 border-2 text-center"
+                style={{ background: `${role.color}08`, borderColor: `${role.color}40` }}>
+                <div className="text-3xl mb-2">{role.icon}</div>
+                <h3 className="font-bold text-sm mb-1" style={{ color: role.color }}>{role.name}</h3>
+                <p className="text-xs leading-relaxed" style={{ color: "hsl(28 30% 38%)" }}>{role.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Admin Features */}
+        <div
+          className="rounded-2xl p-6 border-2 mb-10"
+          style={{ background: "linear-gradient(135deg, hsl(43 96% 50% / 0.06), hsl(43 96% 50% / 0.02))", borderColor: "hsl(43 96% 50% / 0.3)" }}
+        >
+          <h2 className="text-xl font-bold mb-5 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(38 90% 35%)" }}>
+            <Shield className="w-5 h-5" />
+            Fitur Admin / Guru
+          </h2>
+          <div className="space-y-3">
+            {adminFeatures.map((feat, i) => (
+              <div key={i} className="flex items-start gap-3 rounded-xl px-4 py-3"
+                style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)" }}>
+                <span className="text-xl flex-shrink-0">{feat.icon}</span>
+                <div>
+                  <h4 className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{feat.title}</h4>
+                  <p className="text-xs mt-0.5" style={{ color: "hsl(28 30% 40%)" }}>{feat.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Rules */}
         <div
           className="rounded-2xl p-6 border-2 mb-10"
@@ -120,7 +190,9 @@ export default function Guide() {
           <div>
             <p className="font-bold mb-1" style={{ color: "hsl(38 90% 35%)" }}>💡 Tips Petualang</p>
             <p className="text-sm" style={{ color: "hsl(28 40% 35%)" }}>
-              Kerjasama tim adalah kunci! Semakin kompak anggota guild, semakin banyak XP yang bisa dikumpulkan bersama. Semangat, Petualang! ⚔️
+              Kerjasama tim adalah kunci! Pastikan semua anggota hadir untuk bonus XP. 
+              Pilih peran RPG yang tepat untuk setiap anggota — kombinasi Tank, Support, dan DPS yang seimbang 
+              menghasilkan kekuatan guild terbaik. Semangat, Petualang! ⚔️
             </p>
           </div>
         </div>
