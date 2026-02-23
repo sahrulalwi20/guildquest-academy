@@ -7,7 +7,7 @@ import { useGameData } from "@/context/GameDataContext";
 import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
 import { getGenderAvatar } from "@/lib/avatar";
 import { playSlashSound, playImpactSound } from "@/lib/sounds";
-import { Swords, Shield, Users, BookOpen } from "lucide-react";
+import { Swords, Shield, Users, BookOpen, Castle } from "lucide-react";
 
 const dailyMonsters = [
   { name: "Slime Kemalasan", emoji: "🟢", color: "hsl(148 60% 40%)" },   // Mon
@@ -427,6 +427,22 @@ export default function ActivityC() {
             </p>
           </div>
         )}
+      </div>
+
+      {/* Tombol ke Markas Utama */}
+      <div className="text-center mt-6">
+        <button
+          onClick={() => navigate("/markas")}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:scale-105"
+          style={{
+            background: "linear-gradient(135deg, hsl(28 50% 18%), hsl(218 75% 30%))",
+            color: "hsl(43 96% 70%)",
+            boxShadow: "0 4px 15px hsl(28 50% 14% / 0.3)",
+          }}
+        >
+          <Castle className="w-5 h-5" />
+          Kembali ke Markas Utama
+        </button>
       </div>
 
       <SuccessModal
