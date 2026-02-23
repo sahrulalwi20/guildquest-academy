@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import SuccessModal from "@/components/SuccessModal";
 import RoleBadge from "@/components/RoleBadge";
@@ -31,6 +31,9 @@ export default function ActivityC() {
   const [showCritical, setShowCritical] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [lastDamage, setLastDamage] = useState(0);
+  const [attackingIndex, setAttackingIndex] = useState(-1);
+  const [isAttacking, setIsAttacking] = useState(false);
+  const [attackedIds, setAttackedIds] = useState<Set<number>>(new Set());
 
   const { addXP, isSaturday } = useXP();
   const { attendanceResult, students, saveStudentScores } = useGameData();
@@ -66,37 +69,44 @@ export default function ActivityC() {
 
   const hasAnyScore = presentStudents.some((s) => (scores[String(s.id)] || 0) > 0);
 
-  const handleAttack = () => {
-    if (!hasAnyScore || submitted) return;
+  const handleAttack = useCallback(() => {
+    if (!hasAnyScore || submitted || isAttacking) return;
 
-    // Save scores
+    setIsAttacking(true);
     saveStudentScores(scores);
 
-    // Build BattleStudent array
-    const battleStudents: BattleStudent[] = presentStudents
-      .filter((s) => (scores[String(s.id)] || 0) > 0)
-      .map((s) => ({
-        id: s.id,
-        nama: s.name,
-        role: s.role as BattleStudent["role"],
-        score: scores[String(s.id)] || 0,
-      }));
+    const attackers = presentStudents.filter((s) => (scores[String(s.id)] || 0) > 0);
+    const battleStudents: BattleStudent[] = attackers.map((s) => ({
+      id: s.id, nama: s.name, role: s.role as BattleStudent["role"], score: scores[String(s.id)] || 0,
+    }));
 
     const { totalClassAtk } = battle.calcClassTotals(battleStudents);
-    const damage = Math.round(totalClassAtk);
-    setLastDamage(damage);
+    setLastDamage(Math.round(totalClassAtk));
 
-    battle.executeDailyBattle(battleStudents);
+    const DELAY_PER = 400;
+    attackers.forEach((student, idx) => {
+      setTimeout(() => {
+        const globalIdx = presentStudents.findIndex((s) => s.id === student.id);
+        setAttackingIndex(globalIdx);
+        setAttackedIds((prev) => new Set(prev).add(student.id));
+        setShaking(true);
+        setTimeout(() => setShaking(false), 300);
+      }, idx * DELAY_PER);
+    });
 
-    setShaking(true);
-    setShowCritical(true);
-    setTimeout(() => setShaking(false), 600);
-    setTimeout(() => setShowCritical(false), 2000);
-
-    addXP("quest", 50);
-    setSubmitted(true);
-    setShowSuccess(true);
-  };
+    setTimeout(() => {
+      setAttackingIndex(-1);
+      battle.executeDailyBattle(battleStudents);
+      setShowCritical(true);
+      setShaking(true);
+      setTimeout(() => setShaking(false), 600);
+      setTimeout(() => setShowCritical(false), 2500);
+      addXP("quest", 50);
+      setSubmitted(true);
+      setIsAttacking(false);
+      setShowSuccess(true);
+    }, attackers.length * DELAY_PER + 200);
+  }, [hasAnyScore, submitted, isAttacking, scores, presentStudents, battle, saveStudentScores, addXP]);
 
   return (
     <div className="min-h-screen py-10">
@@ -218,49 +228,83 @@ export default function ActivityC() {
                 </p>
               </div>
             ) : (
-              presentStudents.map((student, i) => (
-                <div
-                  key={student.id}
-                  className="flex items-center gap-3 px-6 py-3 animate-slide-up"
-                  style={{
-                    animationDelay: `${i * 0.04}s`,
-                    background: i % 2 === 0 ? "transparent" : "hsl(38 40% 94%)",
-                  }}
-                >
-                  {/* Avatar */}
-                  <span className="text-2xl w-9 text-center">{getGenderAvatar(student.gender)}</span>
+              presentStudents.map((student, i) => {
+                const isThisAttacking = attackingIndex === i;
+                const hasAttacked = attackedIds.has(student.id);
+                const studentScore = scores[String(student.id)] || 0;
+                const studentStats = studentScore > 0
+                  ? battle.calcStudentStats({ id: student.id, nama: student.name, role: student.role as BattleStudent["role"], score: studentScore })
+                  : null;
 
-                  {/* Name + Role */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate" style={{ color: "hsl(28 50% 18%)" }}>
-                      {student.name}
-                    </p>
-                    <RoleBadge role={student.role} size="xs" />
-                  </div>
+                return (
+                  <div
+                    key={student.id}
+                    className={`flex items-center gap-3 px-6 py-3 animate-slide-up relative overflow-hidden ${isThisAttacking ? "row-attacking" : ""} ${hasAttacked ? "row-attacked" : ""}`}
+                    style={{
+                      animationDelay: `${i * 0.04}s`,
+                      background: isThisAttacking
+                        ? "linear-gradient(90deg, hsl(0 80% 50% / 0.15), hsl(43 96% 50% / 0.1))"
+                        : hasAttacked
+                        ? "hsl(148 60% 40% / 0.08)"
+                        : i % 2 === 0 ? "transparent" : "hsl(38 40% 94%)",
+                      transition: "background 0.3s ease",
+                    }}
+                  >
+                    {/* Slash effect overlay */}
+                    {isThisAttacking && (
+                      <div className="slash-effect" />
+                    )}
 
-                  {/* Score Input */}
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="0-100"
-                      value={scores[String(student.id)] || ""}
-                      onChange={(e) => setScore(student.id, e.target.value)}
-                      disabled={submitted}
-                      className="w-20 h-9 rounded-xl text-center text-sm font-bold outline-none transition-all
-                        disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{
-                        background: "hsl(38 60% 96%)",
-                        border: "2px solid hsl(43 96% 50% / 0.4)",
-                        color: "hsl(28 50% 18%)",
-                      }}
-                      onFocus={(e) => { e.target.style.borderColor = "hsl(43 96% 50%)"; e.target.style.boxShadow = "0 0 12px hsl(43 96% 50% / 0.3)"; }}
-                      onBlur={(e) => { e.target.style.borderColor = "hsl(43 96% 50% / 0.4)"; e.target.style.boxShadow = "none"; }}
-                    />
+                    {/* Avatar */}
+                    <span className={`text-2xl w-9 text-center transition-transform duration-300 ${isThisAttacking ? "scale-125" : ""}`}>
+                      {getGenderAvatar(student.gender)}
+                    </span>
+
+                    {/* Name + Role */}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm truncate" style={{ color: "hsl(28 50% 18%)" }}>
+                        {student.name}
+                      </p>
+                      <RoleBadge role={student.role} size="xs" />
+                    </div>
+
+                    {/* Score / Damage display */}
+                    {hasAttacked && studentStats ? (
+                      <div className="flex items-center gap-2 attack-damage-label">
+                        <span className="text-xs font-black px-2 py-1 rounded-lg"
+                          style={{ background: "hsl(0 80% 50% / 0.15)", color: "hsl(0 80% 55%)" }}>
+                          ⚔️ {studentStats.actualAtk.toFixed(1)}
+                        </span>
+                        <span className="text-xs font-black px-2 py-1 rounded-lg"
+                          style={{ background: "hsl(218 75% 52% / 0.15)", color: "hsl(218 75% 55%)" }}>
+                          🛡️ {studentStats.actualDef.toFixed(1)}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="0-100"
+                          value={scores[String(student.id)] || ""}
+                          onChange={(e) => setScore(student.id, e.target.value)}
+                          disabled={submitted || isAttacking}
+                          className="w-20 h-9 rounded-xl text-center text-sm font-bold outline-none transition-all
+                            disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{
+                            background: "hsl(38 60% 96%)",
+                            border: "2px solid hsl(43 96% 50% / 0.4)",
+                            color: "hsl(28 50% 18%)",
+                          }}
+                          onFocus={(e) => { e.target.style.borderColor = "hsl(43 96% 50%)"; e.target.style.boxShadow = "0 0 12px hsl(43 96% 50% / 0.3)"; }}
+                          onBlur={(e) => { e.target.style.borderColor = "hsl(43 96% 50% / 0.4)"; e.target.style.boxShadow = "none"; }}
+                        />
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
 
@@ -303,26 +347,32 @@ export default function ActivityC() {
           <div className="px-6 py-5 border-t-2" style={{ background: "hsl(38 45% 88%)", borderColor: "hsl(38 50% 72%)" }}>
             <button
               onClick={handleAttack}
-              disabled={!hasAnyScore || submitted}
+              disabled={!hasAnyScore || submitted || isAttacking}
               className="w-full py-4 rounded-2xl font-black text-lg flex items-center justify-center gap-3 transition-all
                 disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100
                 hover:scale-[1.02] active:scale-[0.98]"
               style={{
                 fontFamily: "Cinzel, serif",
-                background: hasAnyScore && !submitted
+                background: hasAnyScore && !submitted && !isAttacking
                   ? "linear-gradient(135deg, hsl(0 80% 50%), hsl(0 70% 40%))"
-                  : "hsl(0 10% 60%)",
+                  : isAttacking ? "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 42%))" : "hsl(0 10% 60%)",
                 color: "hsl(0 0% 100%)",
-                boxShadow: hasAnyScore && !submitted
+                boxShadow: hasAnyScore && !submitted && !isAttacking
                   ? "0 6px 30px hsl(0 80% 50% / 0.4), inset 0 1px 0 hsl(0 80% 70% / 0.3)"
                   : "none",
                 border: "2px solid hsl(0 80% 40%)",
                 letterSpacing: "0.05em",
               }}
             >
-              <Swords className="w-6 h-6" />
-              ⚔️ SERANG BOS HARIAN!
-              <Swords className="w-6 h-6" />
+              {isAttacking ? (
+                <>⚡ Menyerang...</>
+              ) : (
+                <>
+                  <Swords className="w-6 h-6" />
+                  ⚔️ SERANG BOS HARIAN!
+                  <Swords className="w-6 h-6" />
+                </>
+              )}
             </button>
             {!hasAnyScore && presentStudents.length > 0 && (
               <p className="text-center text-xs mt-2 font-semibold" style={{ color: "hsl(0 60% 50%)" }}>
@@ -369,6 +419,47 @@ export default function ActivityC() {
           80% { transform: translateX(6px) rotate(0.5deg); }
         }
         .animate-shake { animation: shake 0.6s ease-in-out; }
+
+        @keyframes row-slash {
+          0% { transform: translateX(0); }
+          20% { transform: translateX(12px); }
+          50% { transform: translateX(-4px); }
+          100% { transform: translateX(0); }
+        }
+        .row-attacking {
+          animation: row-slash 0.35s ease-out;
+          z-index: 10;
+        }
+
+        @keyframes slash-sweep {
+          0% { left: -20%; opacity: 0; }
+          30% { opacity: 1; }
+          100% { left: 120%; opacity: 0; }
+        }
+        .slash-effect {
+          position: absolute;
+          top: 0;
+          left: -20%;
+          width: 30px;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, hsl(43 96% 50% / 0.6), hsl(0 80% 50% / 0.4), transparent);
+          animation: slash-sweep 0.35s ease-out forwards;
+          pointer-events: none;
+          z-index: 20;
+        }
+
+        @keyframes damage-pop {
+          0% { opacity: 0; transform: scale(0.5); }
+          60% { opacity: 1; transform: scale(1.15); }
+          100% { transform: scale(1); }
+        }
+        .attack-damage-label {
+          animation: damage-pop 0.3s ease-out;
+        }
+
+        .row-attacked {
+          transition: background 0.4s ease;
+        }
       `}</style>
     </div>
   );
