@@ -115,7 +115,8 @@ export default function ActivityB() {
       return { task: task?.label || "", studentName: name?.label || "" };
     });
     savePiket(piketData);
-    addXP("piket", 25);
+    addXP("piket", 20);
+    addGold(20);
     setShowSuccess(true);
   };
 
@@ -242,8 +243,8 @@ export default function ActivityB() {
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
         title="Piket Selesai! 🧹"
-        message="Semua tugas piket telah dibagi dengan adil. Markas kita bersih sekarang!"
-        xp={25}
+        message="Semua tugas piket telah dibagi dengan adil. Markas kita bersih sekarang! +20 Gold 🪙"
+        xp={20}
       />
 
       <style>{`

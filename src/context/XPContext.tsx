@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
-import { playCoinSound, playFanfare, playLevelUp } from "@/lib/sounds";
+import { playCoinSound, playLevelUp } from "@/lib/sounds";
 import { supabase } from "@/integrations/supabase/client";
+import { useGameData } from "@/context/GameDataContext";
 
 interface CompletedMissions {
   absensi: boolean;
@@ -9,9 +10,9 @@ interface CompletedMissions {
 }
 
 interface XPContextType {
-  totalXP: number;
-  level: number;
-  maxXP: number;
+  guildXP: number;
+  guildLevel: number;
+  targetXP: number;
   gold: number;
   bossHP: number;
   bossMaxHP: number;
@@ -29,9 +30,12 @@ interface XPContextType {
   clearLevelUp: () => void;
   loading: boolean;
   isSaturday: boolean;
+  // Legacy aliases
+  totalXP: number;
+  level: number;
+  maxXP: number;
 }
 
-const XP_PER_LEVEL = 100;
 const BOSS_MAX_HP = 1000;
 
 const XPContext = createContext<XPContextType | null>(null);
@@ -43,6 +47,9 @@ function buildDungeonLog(level: number, lastAction?: string): string {
   if (lastAction === "xp") {
     return `Angin petualangan berhembus kencang! Guild terus mengumpulkan pengalaman dan kini telah mencapai Level ${level}. Terus berjuang, para pahlawan!`;
   }
+  if (lastAction === "levelup") {
+    return `🎉 Selamat! Markas Guild telah naik ke Level ${level}! Semua anggota guild bersukacita!`;
+  }
   return `Guild sedang bersiap untuk misi berikutnya. Level saat ini: ${level}. Semangat terus, Petualang!`;
 }
 
@@ -53,11 +60,15 @@ function getToday() {
 }
 
 function getDayOfWeek() {
-  return new Date().getDay(); // 0=Sun, 1=Mon, 6=Sat
+  return new Date().getDay();
 }
 
 export function XPProvider({ children }: { children: ReactNode }) {
-  const [totalXP, setTotalXP] = useState(0);
+  const { students } = useGameData();
+  const totalStudents = students.length;
+
+  const [guildXP, setGuildXP] = useState(0);
+  const [guildLevel, setGuildLevel] = useState(1);
   const [gold, setGold] = useState(0);
   const [bossHP, setBossHP] = useState(BOSS_MAX_HP);
   const [dailyBossHP, setDailyBossHP] = useState(DAILY_BOSS_MAX_HP);
@@ -71,9 +82,36 @@ export function XPProvider({ children }: { children: ReactNode }) {
   });
   const [justLeveledUp, setJustLeveledUp] = useState(false);
   const [loading, setLoading] = useState(true);
-  const prevLevelRef = useRef(1);
 
   const isSaturday = getDayOfWeek() === 6;
+
+  // Dynamic target XP based on students count
+  const targetXP = guildLevel * Math.max(totalStudents, 1) * 30;
+
+  // Auto level-up via useEffect
+  useEffect(() => {
+    if (loading) return;
+    if (totalStudents === 0) return;
+
+    const currentTarget = guildLevel * totalStudents * 30;
+    if (guildXP >= currentTarget && currentTarget > 0) {
+      const remainingXP = guildXP - currentTarget;
+      const newLevel = guildLevel + 1;
+
+      setGuildXP(remainingXP);
+      setGuildLevel(newLevel);
+      setJustLeveledUp(true);
+      playLevelUp();
+      setDungeonLog(buildDungeonLog(newLevel, "levelup"));
+
+      // Persist to DB
+      supabase.from("game_state").update({
+        total_xp: remainingXP,
+        guild_level: newLevel,
+        updated_at: new Date().toISOString(),
+      }).eq("id", 1).then();
+    }
+  }, [guildXP, guildLevel, totalStudents, loading]);
 
   // Load from DB on mount + handle daily/weekly resets
   useEffect(() => {
@@ -82,6 +120,7 @@ export function XPProvider({ children }: { children: ReactNode }) {
       if (data) {
         const gs = data as any;
         const xp = gs.total_xp || 0;
+        const level = gs.guild_level || 1;
         const today = getToday();
         const dayOfWeek = getDayOfWeek();
 
@@ -104,7 +143,6 @@ export function XPProvider({ children }: { children: ReactNode }) {
         let currentDailyHP = gs.daily_boss_hp ?? DAILY_BOSS_MAX_HP;
         const lastDailyReset = gs.last_daily_reset || today;
         if (lastDailyReset !== today) {
-          // On Saturday, apply accumulated damage to boss
           if (dayOfWeek === 6) {
             const newBossHP = Math.max(0, currentBossHP - currentAccDamage);
             currentBossHP = newBossHP;
@@ -122,7 +160,8 @@ export function XPProvider({ children }: { children: ReactNode }) {
           }).eq("id", 1);
         }
 
-        setTotalXP(xp);
+        setGuildXP(xp);
+        setGuildLevel(level);
         setGold(gs.gold || 0);
         setBossHP(currentBossHP);
         setDailyBossHP(currentDailyHP);
@@ -133,9 +172,7 @@ export function XPProvider({ children }: { children: ReactNode }) {
           piket: gs.completed_piket || false,
           quest: lastDailyReset !== today ? false : (gs.completed_quest || false),
         });
-        const lvl = Math.floor(xp / XP_PER_LEVEL) + 1;
-        prevLevelRef.current = lvl;
-        setDungeonLog(buildDungeonLog(lvl));
+        setDungeonLog(buildDungeonLog(level));
       } else {
         setDungeonLog(buildDungeonLog(1));
       }
@@ -144,8 +181,6 @@ export function XPProvider({ children }: { children: ReactNode }) {
     load();
   }, []);
 
-  const level = Math.floor(totalXP / XP_PER_LEVEL) + 1;
-  const maxXP = level * XP_PER_LEVEL;
   const completedCount = Object.values(completedMissions).filter(Boolean).length;
 
   const addXP = useCallback((mission: keyof CompletedMissions | null, xp: number) => {
@@ -155,21 +190,10 @@ export function XPProvider({ children }: { children: ReactNode }) {
         return { ...prev, [mission]: true };
       });
     }
-    setTotalXP((prev) => {
+    setGuildXP((prev) => {
       const newXP = prev + xp;
-      const oldLevel = Math.floor(prev / XP_PER_LEVEL) + 1;
-      const newLevel = Math.floor(newXP / XP_PER_LEVEL) + 1;
-
       playCoinSound();
-
-      if (newLevel > oldLevel) {
-        setTimeout(() => {
-          playLevelUp();
-          setJustLeveledUp(true);
-        }, 400);
-      }
-
-      setDungeonLog(buildDungeonLog(newLevel, "xp"));
+      setDungeonLog(buildDungeonLog(guildLevel, "xp"));
 
       // Save to DB
       const updateData: any = { total_xp: newXP, updated_at: new Date().toISOString() };
@@ -178,7 +202,7 @@ export function XPProvider({ children }: { children: ReactNode }) {
 
       return newXP;
     });
-  }, []);
+  }, [guildLevel]);
 
   const addGold = useCallback((amount: number) => {
     setGold((prev) => {
@@ -189,36 +213,35 @@ export function XPProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const damageDailyBoss = useCallback((damage: number) => {
-    // Damage daily boss
     setDailyBossHP((prev) => {
       const newHP = Math.max(0, prev - damage);
       supabase.from("game_state").update({ daily_boss_hp: newHP, updated_at: new Date().toISOString() }).eq("id", 1).then();
       return newHP;
     });
-    // Accumulate damage for weekly boss
     setAccumulatedDamage((prev) => {
       const newAcc = prev + damage;
       supabase.from("game_state").update({ accumulated_damage: newAcc, updated_at: new Date().toISOString() }).eq("id", 1).then();
       return newAcc;
     });
-    setDungeonLog(buildDungeonLog(Math.floor((totalXP) / XP_PER_LEVEL) + 1, "boss"));
-  }, [totalXP]);
+    setDungeonLog(buildDungeonLog(guildLevel, "boss"));
+  }, [guildLevel]);
 
   const clearLevelUp = useCallback(() => setJustLeveledUp(false), []);
 
   const resetAll = useCallback(async () => {
-    setTotalXP(0);
+    setGuildXP(0);
+    setGuildLevel(1);
     setGold(0);
     setBossHP(BOSS_MAX_HP);
     setDailyBossHP(DAILY_BOSS_MAX_HP);
     setAccumulatedDamage(0);
-    prevLevelRef.current = 1;
     setCompletedMissions({ absensi: false, piket: false, quest: false });
     setJustLeveledUp(false);
     setDungeonLog(buildDungeonLog(1));
 
     await supabase.from("game_state").update({
       total_xp: 0,
+      guild_level: 1,
       gold: 0,
       boss_hp: BOSS_MAX_HP,
       daily_boss_hp: DAILY_BOSS_MAX_HP,
@@ -240,7 +263,17 @@ export function XPProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <XPContext.Provider value={{ totalXP, level, maxXP, gold, bossHP, bossMaxHP: BOSS_MAX_HP, dailyBossHP, dailyBossMaxHP, accumulatedDamage, dungeonLog, completedMissions, completedCount, addXP, addGold, damageDailyBoss, resetAll, justLeveledUp, clearLevelUp, loading, isSaturday }}>
+    <XPContext.Provider value={{
+      guildXP, guildLevel, targetXP, gold,
+      bossHP, bossMaxHP: BOSS_MAX_HP, dailyBossHP, dailyBossMaxHP, accumulatedDamage,
+      dungeonLog, completedMissions, completedCount,
+      addXP, addGold, damageDailyBoss, resetAll,
+      justLeveledUp, clearLevelUp, loading, isSaturday,
+      // Legacy aliases for backward compat
+      totalXP: guildXP,
+      level: guildLevel,
+      maxXP: targetXP,
+    }}>
       {children}
     </XPContext.Provider>
   );

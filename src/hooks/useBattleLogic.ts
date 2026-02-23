@@ -57,7 +57,7 @@ function calcClassTotals(students: BattleStudent[]) {
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────
-export function useBattleLogic(totalStudents: number = 0) {
+export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: number) => void) {
   const [state, setState] = useState<BattleState>({
     guildHP: DEFAULT_GUILD_HP,
     weeklyDamageBank: 0,
@@ -127,6 +127,10 @@ export function useBattleLogic(totalStudents: number = 0) {
             `⚔️ Bos Harian tumbang! ATK total ${totalClassAtk.toFixed(1)} vs HP ${dynamicDailyBossHP}. ` +
             `Sisa serangan (+${sisaAtk.toFixed(1)} DMG) dan semua perisai (+${totalClassDef.toFixed(1)} DEF) disimpan ke markas.`
           );
+          // Award guild XP for daily boss kill
+          const dailyBossXP = totalStudents * 5;
+          if (onAddGuildXP) onAddGuildXP(dailyBossXP);
+          log.push(`🌟 Guild mendapat +${dailyBossXP} XP dari kemenangan harian!`);
         } else {
           // ── Bos Harian Bertahan ──
           const damageKeMarkas = dynamicDailyBossHP - totalClassAtk;
@@ -176,6 +180,10 @@ export function useBattleLogic(totalStudents: number = 0) {
         log.push(
           `🏆 Bos Mingguan TUMBANG! Bank serangan (${prev.weeklyDamageBank}) menghancurkan bos (HP: ${dynamicWeeklyBossHP}). Kemenangan besar!`
         );
+        // Award guild XP for weekly boss kill
+        const weeklyBossXP = totalStudents * 25;
+        if (onAddGuildXP) onAddGuildXP(weeklyBossXP);
+        log.push(`🌟 Guild mendapat +${weeklyBossXP} XP dari kemenangan mingguan!`);
       } else {
         // Bos masih hidup → Counter Attack
         log.push(
