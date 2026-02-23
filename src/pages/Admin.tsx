@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGameData, RPG_ROLES, type RPGRole } from "@/context/GameDataContext";
+import { useGameData, RPG_ROLES, type RPGRole, type PiketTask } from "@/context/GameDataContext";
 import { useHoliday } from "@/context/HolidayContext";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
@@ -12,6 +12,7 @@ const tabs = [
   { id: "quest", label: "Laporan Quest", icon: ScrollText },
   { id: "nilai", label: "Nilai Siswa", icon: Award },
   { id: "settings", label: "Pengaturan Siswa", icon: Settings },
+  { id: "piketSettings", label: "Pengaturan Piket", icon: ClipboardList },
   { id: "holidays", label: "Pengaturan Libur", icon: Calendar },
 ] as const;
 
@@ -61,6 +62,7 @@ export default function Admin() {
           {activeTab === "quest" && <RekapQuest />}
           {activeTab === "nilai" && <NilaiSiswa />}
           {activeTab === "settings" && <PengaturanSiswa />}
+          {activeTab === "piketSettings" && <PengaturanPiket />}
           {activeTab === "holidays" && <PengaturanLibur />}
         </div>
       </div>
@@ -456,6 +458,146 @@ function PengaturanSiswa() {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/* ── Pengaturan Piket ── */
+const TASK_COLORS = [
+  "hsl(218 75% 52%)", "hsl(148 60% 38%)", "hsl(0 80% 55%)",
+  "hsl(270 60% 55%)", "hsl(43 96% 45%)", "hsl(340 70% 50%)",
+  "hsl(180 60% 40%)", "hsl(30 80% 50%)",
+];
+
+const TASK_EMOJIS = ["🧹", "🪣", "🗑️", "🖊️", "🪴", "📦", "🪑", "🧼", "🫧", "🪟"];
+
+function PengaturanPiket() {
+  const { students, piketTasks, savePiketTasks, piketMemberIds, savePiketMemberIds } = useGameData();
+  const [newTaskLabel, setNewTaskLabel] = useState("");
+  const [newTaskEmoji, setNewTaskEmoji] = useState("🧹");
+
+  const handleAddTask = () => {
+    if (!newTaskLabel.trim()) return;
+    const id = `t${Date.now()}`;
+    const color = TASK_COLORS[piketTasks.length % TASK_COLORS.length];
+    savePiketTasks([...piketTasks, { id, label: `${newTaskEmoji} ${newTaskLabel.trim()}`, color }]);
+    setNewTaskLabel("");
+  };
+
+  const handleRemoveTask = (id: string) => {
+    savePiketTasks(piketTasks.filter((t) => t.id !== id));
+  };
+
+  const toggleMember = (studentId: number) => {
+    if (piketMemberIds.includes(studentId)) {
+      savePiketMemberIds(piketMemberIds.filter((id) => id !== studentId));
+    } else {
+      savePiketMemberIds([...piketMemberIds, studentId]);
+    }
+  };
+
+  const selectAllMembers = () => savePiketMemberIds(students.map((s) => s.id));
+  const clearAllMembers = () => savePiketMemberIds([]);
+
+  return (
+    <div>
+      <SectionHeader icon="📋" title="Pengaturan Piket" />
+
+      {/* ─── Daftar Tugas ─── */}
+      <div className="mb-8">
+        <h3 className="font-bold text-sm mb-3 flex items-center gap-2" style={{ color: "hsl(218 75% 40%)" }}>
+          📝 Daftar Tugas Piket ({piketTasks.length})
+        </h3>
+
+        {/* Add task */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid hsl(38 40% 80%)" }}>
+            {TASK_EMOJIS.map((e) => (
+              <button key={e} onClick={() => setNewTaskEmoji(e)}
+                className="px-2 py-2 text-sm transition-all"
+                style={{
+                  background: newTaskEmoji === e ? "hsl(43 96% 50%)" : "hsl(38 60% 96%)",
+                }}>
+                {e}
+              </button>
+            ))}
+          </div>
+          <input type="text" placeholder="Nama tugas baru..." value={newTaskLabel}
+            onChange={(e) => setNewTaskLabel(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
+            className="flex-1 min-w-40 rounded-xl px-4 py-2 text-sm font-semibold outline-none"
+            style={{ background: "hsl(38 60% 96%)", border: "2px solid hsl(38 40% 80%)", color: "hsl(28 50% 18%)" }} />
+          <button onClick={handleAddTask} className="btn-gold flex items-center gap-1 text-sm px-4 py-2">
+            <Plus className="w-4 h-4" /> Tambah
+          </button>
+        </div>
+
+        {/* Task list */}
+        <div className="space-y-2 max-h-64 overflow-y-auto guild-scroll pr-1">
+          {piketTasks.length === 0 && (
+            <p className="text-center text-sm py-4 font-semibold" style={{ color: "hsl(28 30% 55%)" }}>
+              Belum ada tugas piket. Tambahkan tugas di atas!
+            </p>
+          )}
+          {piketTasks.map((task, i) => (
+            <div key={task.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
+              style={{ background: `${task.color}11`, border: `1.5px solid ${task.color}55` }}>
+              <span className="text-xs font-bold w-6 text-center rounded-full"
+                style={{ background: "hsl(43 96% 50% / 0.2)", color: "hsl(43 96% 35%)" }}>{i + 1}</span>
+              <span className="flex-1 text-sm font-bold" style={{ color: "hsl(28 50% 18%)" }}>{task.label}</span>
+              <div className="w-3 h-3 rounded-full" style={{ background: task.color }} />
+              <button onClick={() => handleRemoveTask(task.id)}
+                className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ─── Anggota Piket Harian ─── */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "hsl(148 60% 30%)" }}>
+            👥 Anggota Piket Hari Ini ({piketMemberIds.length}/{students.length})
+          </h3>
+          <div className="flex gap-2">
+            <button onClick={selectAllMembers} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
+              style={{ background: "hsl(148 60% 38% / 0.1)", border: "1.5px solid hsl(148 60% 60%)", color: "hsl(148 60% 30%)" }}>
+              Pilih Semua
+            </button>
+            <button onClick={clearAllMembers} className="text-xs font-bold px-3 py-1 rounded-lg transition-all"
+              style={{ background: "hsl(0 80% 55% / 0.1)", border: "1.5px solid hsl(0 80% 70%)", color: "hsl(0 80% 45%)" }}>
+              Hapus Semua
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2 max-h-72 overflow-y-auto guild-scroll pr-1">
+          {students.map((s, i) => {
+            const selected = piketMemberIds.includes(s.id);
+            return (
+              <div key={s.id} onClick={() => toggleMember(s.id)}
+                className="flex items-center gap-3 rounded-xl px-4 py-3 cursor-pointer transition-all"
+                style={{
+                  background: selected ? "hsl(148 60% 38% / 0.1)" : i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)",
+                  border: `1.5px solid ${selected ? "hsl(148 60% 50%)" : "hsl(38 40% 85%)"}`,
+                }}>
+                <div className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0"
+                  style={{
+                    background: selected ? "hsl(148 60% 38%)" : "hsl(38 60% 96%)",
+                    border: `2px solid ${selected ? "hsl(148 60% 38%)" : "hsl(38 40% 75%)"}`,
+                  }}>
+                  {selected && <Check className="w-3 h-3 text-white" />}
+                </div>
+                <span className="text-lg">{getGenderAvatar(s.gender)}</span>
+                <span className="flex-1 text-sm font-semibold" style={{ color: "hsl(28 50% 18%)" }}>{s.name}</span>
+                <RoleBadge role={s.role} size="xs" />
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

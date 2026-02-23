@@ -2,11 +2,11 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import SuccessModal from "@/components/SuccessModal";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
-import { useGameData } from "@/context/GameDataContext";
+import { useGameData, type PiketTask } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
 import { RotateCcw } from "lucide-react";
 
-const tasks = [
+const DEFAULT_TASKS: PiketTask[] = [
   { id: "t1", label: "🧹 Menyapu", color: "hsl(218 75% 52%)" },
   { id: "t2", label: "🪣 Mengepel", color: "hsl(148 60% 38%)" },
   { id: "t3", label: "🗑️ Buang Sampah", color: "hsl(0 80% 55%)" },
@@ -19,10 +19,20 @@ interface Connection { taskId: string; nameId: string }
 interface GoldPopup { id: number; x: number; y: number }
 
 export default function ActivityB() {
-  const { students } = useGameData();
-  const names = useMemo(() => students.slice(0, 5).map((s, i) => ({
-    id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: getGenderAvatar(s.gender), role: s.role,
-  })), [students]);
+  const { students, piketTasks, piketMemberIds } = useGameData();
+
+  // Use configured tasks or fallback to defaults
+  const tasks = piketTasks.length > 0 ? piketTasks : DEFAULT_TASKS;
+
+  // Use configured members or fallback to first N students (matching task count)
+  const names = useMemo(() => {
+    const memberStudents = piketMemberIds.length > 0
+      ? students.filter((s) => piketMemberIds.includes(s.id))
+      : students.slice(0, tasks.length);
+    return memberStudents.map((s, i) => ({
+      id: `n${i + 1}`, label: s.name.split(" ")[0], avatar: getGenderAvatar(s.gender), role: s.role,
+    }));
+  }, [students, piketMemberIds, tasks.length]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
