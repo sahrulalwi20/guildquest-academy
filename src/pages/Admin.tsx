@@ -96,18 +96,18 @@ function RekapAbsensi() {
   const sickStudents = attendanceResult ? students.filter((s) => (attendanceResult.sick || []).includes(s.id)) : [];
   const alphaStudents = attendanceResult ? students.filter((s) => (attendanceResult.alpha || []).includes(s.id)) : [];
 
-  const getStatus = (s: any) => {
-    if (attendanceResult?.present.includes(s.id)) return "Hadir";
-    if (attendanceResult?.absent.includes(s.id)) return "Izin";
-    if ((attendanceResult?.sick || []).includes(s.id)) return "Sakit";
-    if ((attendanceResult?.alpha || []).includes(s.id)) return "Tanpa Keterangan";
+  const getStatusCode = (s: any) => {
+    if (attendanceResult?.present.includes(s.id)) return "H";
+    if (attendanceResult?.absent.includes(s.id)) return "I";
+    if ((attendanceResult?.sick || []).includes(s.id)) return "S";
+    if ((attendanceResult?.alpha || []).includes(s.id)) return "A";
     return "-";
   };
 
   const getAbsensiData = () => {
-    const headers = ["No", "Nama", "Gender", "Role", "Status"];
+    const headers = ["No", "Nama", "Gender", "Role", "Keterangan"];
     const rows = students.map((s, i) => [
-      String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role, getStatus(s),
+      String(i + 1), s.name, s.gender === "L" ? "Laki-laki" : "Perempuan", s.role, getStatusCode(s),
     ]);
     return { headers, rows };
   };
@@ -135,6 +135,14 @@ function RekapAbsensi() {
             <StatCard label="Izin" value={izinStudents.length} color="hsl(218 75% 52%)" icon="🏕️" />
             <StatCard label="Sakit" value={sickStudents.length} color="hsl(38 80% 50%)" icon="🛏️" />
             <StatCard label="Alpha" value={alphaStudents.length} color="hsl(0 80% 55%)" icon="👻" />
+          </div>
+
+          {/* Legend */}
+          <div className="flex flex-wrap gap-3 mb-4 px-3 py-2 rounded-lg text-xs font-bold" style={{ background: "hsl(38 55% 95%)", border: "1px solid hsl(38 40% 85%)" }}>
+            <span style={{ color: "hsl(148 60% 30%)" }}>H = Hadir</span>
+            <span style={{ color: "hsl(218 75% 40%)" }}>I = Izin</span>
+            <span style={{ color: "hsl(38 80% 40%)" }}>S = Sakit</span>
+            <span style={{ color: "hsl(0 80% 45%)" }}>A = Tanpa Keterangan</span>
           </div>
 
           <div className="space-y-4">
