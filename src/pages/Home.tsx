@@ -2,9 +2,11 @@ import guildHQ from "@/assets/guild-hq.png";
 import { Link } from "react-router-dom";
 import { Sword, Star, Shield, ChevronRight, Moon, Flag } from "lucide-react";
 import { useHoliday } from "@/context/HolidayContext";
+import { useGameData } from "@/context/GameDataContext";
 
 export default function Home() {
   const { isOffDay, isSunday, isHoliday, offDayLabel, todayHoliday } = useHoliday();
+  const { students } = useGameData();
 
   return (
     <div className="min-h-screen">
@@ -150,7 +152,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
             {[
-              { icon: "👥", value: "19", label: "Anggota Guild" },
+              { icon: "👥", value: String(students.length), label: "Anggota Guild" },
               { icon: "⚔️", value: "3", label: "Jenis Misi" },
               { icon: "⭐", value: "∞", label: "XP Tersedia" },
               { icon: "🏆", value: "1", label: "Kelas Terbaik" },
