@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { X, ChevronRight } from "lucide-react";
+import { playTypeSound } from "@/lib/sounds";
 
 const LORE_PARAGRAPHS = [
   "Di balik tenangnya Lembah Kandat, dunia manusia diam-diam diawasi oleh ancaman yang tak kasat mata. Shadow of Ignorance (Bayangan Kebodohan) dan Legion of Laziness (Legiun Kemalasan) terus mengirimkan monster-monster mereka setiap hari untuk meredupkan cahaya ilmu pengetahuan.",
@@ -58,6 +59,10 @@ export default function LoreModal({ open, onClose }: LoreModalProps) {
     const speed = 18;
     const timeout = setTimeout(() => {
       setTypedText(fullText.slice(0, typedText.length + 1));
+      // Play type sound every 3rd character to avoid overwhelming
+      if (typedText.length % 3 === 0) {
+        try { playTypeSound(); } catch (_) {}
+      }
     }, speed);
     return () => clearTimeout(timeout);
   }, [open, isTyping, visibleLines, typedText]);
