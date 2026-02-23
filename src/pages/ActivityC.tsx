@@ -6,7 +6,7 @@ import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
 import { getGenderAvatar } from "@/lib/avatar";
-import { playSlashSound } from "@/lib/sounds";
+import { playSlashSound, playImpactSound } from "@/lib/sounds";
 import { Swords, Shield, Users } from "lucide-react";
 
 const dailyMonsters = [
@@ -101,6 +101,7 @@ export default function ActivityC() {
       battle.executeDailyBattle(battleStudents);
       setShowCritical(true);
       setShaking(true);
+      try { playImpactSound(); } catch (_) {}
       setTimeout(() => setShaking(false), 600);
       setTimeout(() => setShowCritical(false), 2500);
       addXP("quest", 50);
