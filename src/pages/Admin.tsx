@@ -4,7 +4,8 @@ import { useHoliday } from "@/context/HolidayContext";
 import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { getGenderAvatar } from "@/lib/avatar";
-import { Users, ClipboardList, Settings, Plus, Trash2, Edit2, Check, X, Calendar, Download } from "lucide-react";
+import { Users, ClipboardList, Settings, Plus, Trash2, Edit2, Check, X, Calendar, Download, UserCog } from "lucide-react";
+import { useTeacherProfile } from "@/hooks/useTeacherProfile";
 import { downloadCsv } from "@/lib/exportCsv";
 import { downloadPdf } from "@/lib/exportPdf";
 import ScoreChart from "@/components/ScoreChart";
@@ -16,6 +17,7 @@ const tabs = [
   { id: "settings", label: "Pengaturan Siswa", icon: Settings },
   { id: "piketSettings", label: "Pengaturan Piket", icon: ClipboardList },
   { id: "holidays", label: "Pengaturan Libur", icon: Calendar },
+  { id: "profile", label: "Profil Guru", icon: UserCog },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -65,6 +67,7 @@ export default function Admin() {
           {activeTab === "settings" && <PengaturanSiswa />}
           {activeTab === "piketSettings" && <PengaturanPiket />}
           {activeTab === "holidays" && <PengaturanLibur />}
+          {activeTab === "profile" && <ProfilGuru />}
         </div>
       </div>
     </div>
@@ -801,6 +804,60 @@ function PengaturanLibur() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/* ── Profil Guru ── */
+function ProfilGuru() {
+  const { profile, saveProfile } = useTeacherProfile();
+  const [saved, setSaved] = useState(false);
+
+  const handleChange = (field: string, value: string) => {
+    saveProfile({ [field]: value });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+
+  const fields = [
+    { key: "name", label: "Nama Guru", placeholder: "Contoh: Mukhamad Agus Sahrul Alwi, S.Pd.", icon: "👨‍🏫" },
+    { key: "school", label: "Lembaga / Sekolah", placeholder: "Contoh: SDN Pule 1", icon: "🏫" },
+    { key: "district", label: "Kecamatan", placeholder: "Contoh: Kandat", icon: "📍" },
+  ];
+
+  return (
+    <div>
+      <SectionHeader icon="👤" title="Profil Guru" />
+      <p className="text-xs font-semibold mb-4" style={{ color: "hsl(28 30% 50%)" }}>
+        Data profil ini digunakan untuk mengisi narasi Lore (cerita pembuka) secara otomatis sesuai dengan sekolah dan kecamatan Anda.
+      </p>
+      <div className="space-y-4 max-w-md">
+        {fields.map((f) => (
+          <div key={f.key}>
+            <label className="text-xs font-bold mb-1 flex items-center gap-1" style={{ color: "hsl(28 50% 18%)" }}>
+              {f.icon} {f.label}
+            </label>
+            <input
+              type="text"
+              value={(profile as any)[f.key] || ""}
+              onChange={(e) => handleChange(f.key, e.target.value)}
+              placeholder={f.placeholder}
+              className="w-full rounded-xl px-4 py-3 text-sm font-semibold outline-none transition-all focus:ring-2"
+              style={{
+                background: "hsl(38 60% 96%)",
+                border: "2px solid hsl(38 40% 80%)",
+                color: "hsl(28 50% 18%)",
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      {saved && (
+        <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold animate-fade-in"
+          style={{ background: "hsl(148 60% 38% / 0.15)", border: "1px solid hsl(148 60% 38% / 0.3)", color: "hsl(148 60% 40%)" }}>
+          ✅ Tersimpan otomatis!
+        </div>
+      )}
     </div>
   );
 }
