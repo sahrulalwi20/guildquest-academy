@@ -1,4 +1,4 @@
-import { BookOpen, Lightbulb, CheckCircle, Info, Swords, Shield } from "lucide-react";
+import { BookOpen, Lightbulb, CheckCircle, Info, Swords, Shield, Cloud } from "lucide-react";
 
 const steps = [
   {
@@ -52,6 +52,14 @@ const rules = [
   "Anggota yang hadir saja yang bisa memasukkan nilai di Pertempuran Harian",
   "Guru dapat melihat rekap absensi, piket, dan nilai lengkap dengan ekspor CSV/PDF di halaman Admin",
   "Semua aktivitas dinonaktifkan otomatis pada hari Minggu dan hari libur nasional",
+];
+
+const cloudFeatures = [
+  { icon: "👤", title: "Mode Tamu (Tanpa Akun)", desc: "Langsung main tanpa daftar! Data tersimpan di perangkat (localStorage). Cocok untuk mencoba aplikasi." },
+  { icon: "☁️", title: "Mode Cloud (Dengan Akun)", desc: "Daftar akun gratis untuk menyimpan data di Cloud. Data aman dan bisa diakses dari perangkat mana saja." },
+  { icon: "🔄", title: "Migrasi Otomatis", desc: "Saat mendaftar akun setelah bermain sebagai Tamu, semua data otomatis dipindahkan ke Cloud. Tidak ada yang hilang!" },
+  { icon: "🔑", title: "Lupa Password", desc: "Klik 'Lupa password?' di halaman login untuk menerima link reset via email. Atur password baru dengan mudah." },
+  { icon: "📧", title: "Tanpa Verifikasi Email", desc: "Akun langsung aktif setelah mendaftar — tidak perlu konfirmasi email. Praktis untuk lingkungan sekolah!" },
 ];
 
 const adminFeatures = [
@@ -152,6 +160,29 @@ export default function Guide() {
             {adminFeatures.map((feat, i) => (
               <div key={i} className="flex items-start gap-3 rounded-xl px-4 py-3"
                 style={{ background: i % 2 === 0 ? "hsl(38 55% 97%)" : "hsl(38 50% 94%)" }}>
+                <span className="text-xl flex-shrink-0">{feat.icon}</span>
+                <div>
+                  <h4 className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{feat.title}</h4>
+                  <p className="text-xs mt-0.5" style={{ color: "hsl(28 30% 40%)" }}>{feat.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Cloud & Login */}
+        <div
+          className="rounded-2xl p-6 border-2 mb-10"
+          style={{ background: "linear-gradient(135deg, hsl(200 70% 50% / 0.08), hsl(200 70% 50% / 0.03))", borderColor: "hsl(200 70% 50% / 0.35)" }}
+        >
+          <h2 className="text-xl font-bold mb-5 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(200 70% 40%)" }}>
+            <Cloud className="w-5 h-5" />
+            Sistem Akun & Penyimpanan
+          </h2>
+          <div className="space-y-3">
+            {cloudFeatures.map((feat, i) => (
+              <div key={i} className="flex items-start gap-3 rounded-xl px-4 py-3"
+                style={{ background: i % 2 === 0 ? "hsl(200 40% 97%)" : "hsl(200 35% 94%)" }}>
                 <span className="text-xl flex-shrink-0">{feat.icon}</span>
                 <div>
                   <h4 className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{feat.title}</h4>
