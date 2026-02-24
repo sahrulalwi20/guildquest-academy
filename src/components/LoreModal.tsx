@@ -1,18 +1,25 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { X, ChevronRight } from "lucide-react";
 import { playTypeSound } from "@/lib/sounds";
+import { getTeacherProfile } from "@/hooks/useTeacherProfile";
 
-const LORE_PARAGRAPHS = [
-  "Di balik tenangnya Lembah Kandat, dunia manusia diam-diam diawasi oleh ancaman yang tak kasat mata. Shadow of Ignorance (Bayangan Kebodohan) dan Legion of Laziness (Legiun Kemalasan) terus mengirimkan monster-monster mereka setiap hari untuk meredupkan cahaya ilmu pengetahuan.",
-  'Namun, harapan itu belum padam. Di sebuah tempat yang dari luar hanya terlihat seperti ruang kelas biasa di SDN Pule 1, bersembunyi sebuah markas rahasia. Tempat itu dikenal sebagai... Class of Guild.',
-  "Kalian bukanlah murid biasa. Kalian adalah pahlawan terpilih yang dipanggil oleh Guild Master untuk mempertahankan markas ini. Untuk memenangkan peperangan panjang ini, Guild Master telah membagi kalian ke dalam tiga takdir mulia:",
-  "⚔️ Barisan Penyerang (DPS): Para kesatria berpedang tajam yang menggunakan ketajaman logika dan nilai tugas mereka untuk mengoyak pertahanan monster harian.",
-  "🛡️ Benteng Markas (Tanker): Para pelindung tangguh. Saat monster membalas dendam dan menyerang balik, perisai baja kalianlah yang akan berdiri di garis depan agar markas kita tidak hancur.",
-  "🪄 Penyihir Pendukung (Support): Para penjaga keseimbangan. Kalian adalah pahlawan serbabisa yang tak hanya menyumbang serangan magis, tetapi juga memperkuat dinding perisai teman-teman kalian saat mereka mulai kelelahan.",
-  "Setiap kehadiranmu di markas adalah energi. Setiap tugas yang kamu kerjakan adalah tebasan pedang. Dan setiap jadwal piket yang kamu selesaikan adalah mantra pelindung.",
-  "Senin hingga Jumat, kita akan memukul mundur pasukan perintis mereka. Dan saat hari Sabtu tiba... bersiaplah, karena Titan raksasa akan datang membawa badai.",
-  "Senjata kalian sudah ditempa. Buku mantra kalian sudah terbuka. Pertanyaannya... apakah kalian siap melindungi markas ini, Pahlawan?",
-];
+function buildLoreParagraphs() {
+  const { school, district } = getTeacherProfile();
+  const d = district || "Kandat";
+  const s = school || "SDN Pule 1";
+
+  return [
+    `Di balik tenangnya Lembah ${d}, dunia manusia diam-diam diawasi oleh ancaman yang tak kasat mata. Shadow of Ignorance (Bayangan Kebodohan) dan Legion of Laziness (Legiun Kemalasan) terus mengirimkan monster-monster mereka setiap hari untuk meredupkan cahaya ilmu pengetahuan.`,
+    `Namun, harapan itu belum padam. Di sebuah tempat yang dari luar hanya terlihat seperti ruang kelas biasa di ${s}, bersembunyi sebuah markas rahasia. Tempat itu dikenal sebagai... Class of Guild.`,
+    "Kalian bukanlah murid biasa. Kalian adalah pahlawan terpilih yang dipanggil oleh Guild Master untuk mempertahankan markas ini. Untuk memenangkan peperangan panjang ini, Guild Master telah membagi kalian ke dalam tiga takdir mulia:",
+    "⚔️ Barisan Penyerang (DPS): Para kesatria berpedang tajam yang menggunakan ketajaman logika dan nilai tugas mereka untuk mengoyak pertahanan monster harian.",
+    "🛡️ Benteng Markas (Tanker): Para pelindung tangguh. Saat monster membalas dendam dan menyerang balik, perisai baja kalianlah yang akan berdiri di garis depan agar markas kita tidak hancur.",
+    "🪄 Penyihir Pendukung (Support): Para penjaga keseimbangan. Kalian adalah pahlawan serbabisa yang tak hanya menyumbang serangan magis, tetapi juga memperkuat dinding perisai teman-teman kalian saat mereka mulai kelelahan.",
+    "Setiap kehadiranmu di markas adalah energi. Setiap tugas yang kamu kerjakan adalah tebasan pedang. Dan setiap jadwal piket yang kamu selesaikan adalah mantra pelindung.",
+    "Senin hingga Jumat, kita akan memukul mundur pasukan perintis mereka. Dan saat hari Sabtu tiba... bersiaplah, karena Titan raksasa akan datang membawa badai.",
+    "Senjata kalian sudah ditempa. Buku mantra kalian sudah terbuka. Pertanyaannya... apakah kalian siap melindungi markas ini, Pahlawan?",
+  ];
+}
 
 interface LoreModalProps {
   open: boolean;
@@ -20,10 +27,11 @@ interface LoreModalProps {
 }
 
 export default function LoreModal({ open, onClose }: LoreModalProps) {
+  const [paragraphs] = useState(() => buildLoreParagraphs());
   const [visibleLines, setVisibleLines] = useState(0);
   const [typedText, setTypedText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const allRevealed = visibleLines >= LORE_PARAGRAPHS.length && !isTyping;
+  const allRevealed = visibleLines >= paragraphs.length && !isTyping;
 
   useEffect(() => {
     if (!open) {
@@ -41,12 +49,12 @@ export default function LoreModal({ open, onClose }: LoreModalProps) {
   // Typewriter effect for current line
   useEffect(() => {
     if (!open || !isTyping) return;
-    if (visibleLines >= LORE_PARAGRAPHS.length) {
+    if (visibleLines >= paragraphs.length) {
       setIsTyping(false);
       return;
     }
 
-    const fullText = LORE_PARAGRAPHS[visibleLines];
+    const fullText = paragraphs[visibleLines];
     if (typedText.length >= fullText.length) {
       // Line done, move to next after a short pause
       const timeout = setTimeout(() => {
@@ -70,7 +78,7 @@ export default function LoreModal({ open, onClose }: LoreModalProps) {
   const handleSkip = useCallback(() => {
     if (isTyping) {
       // Skip to all revealed
-      setVisibleLines(LORE_PARAGRAPHS.length);
+      setVisibleLines(paragraphs.length);
       setTypedText("");
       setIsTyping(false);
     }
@@ -118,7 +126,7 @@ export default function LoreModal({ open, onClose }: LoreModalProps) {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 custom-scrollbar">
-          {LORE_PARAGRAPHS.map((para, i) => {
+          {paragraphs.map((para, i) => {
             if (i > visibleLines) return null;
             const isCurrentLine = i === visibleLines && isTyping;
             const text = isCurrentLine ? typedText : i < visibleLines ? para : "";
