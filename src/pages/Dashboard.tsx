@@ -8,7 +8,7 @@ import { useHoliday } from "@/context/HolidayContext";
 import { useAuth } from "@/context/AuthContext";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { Link } from "react-router-dom";
-import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText, Cloud } from "lucide-react";
+import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText, Cloud, BookOpen } from "lucide-react";
 
 const missionDefs = [
   { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
@@ -312,6 +312,21 @@ export default function Dashboard() {
           </p>
         </div>
       </div>
+
+      {/* Floating Panduan Button */}
+      <Link
+        to="/panduan"
+        className="fixed top-20 right-4 z-50 group flex items-center gap-2 rounded-full px-4 py-2.5 font-bold text-sm shadow-lg transition-all hover:scale-105 active:scale-95"
+        style={{
+          background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(43 80% 42%))",
+          color: "hsl(28 50% 12%)",
+          boxShadow: "0 4px 20px hsl(43 96% 50% / 0.4)",
+        }}
+        title="Panduan"
+      >
+        <BookOpen className="w-4 h-4" />
+        <span className="hidden sm:inline">Panduan</span>
+      </Link>
     </div>
   );
 }
