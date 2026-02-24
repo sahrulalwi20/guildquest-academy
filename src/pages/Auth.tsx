@@ -195,11 +195,13 @@ export default function Auth() {
         <div className="text-center mt-6">
           <button
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all hover:scale-105"
+            className="inline-flex items-center gap-2 px-8 py-3 rounded-xl text-base font-black tracking-wide transition-all hover:scale-105 active:scale-95"
             style={{
-              background: "hsl(43 96% 50% / 0.15)",
-              border: "2px solid hsl(43 96% 50% / 0.4)",
-              color: "hsl(43 96% 70%)",
+              background: "linear-gradient(135deg, hsl(28 50% 28%), hsl(28 40% 18%))",
+              border: "2px solid hsl(43 96% 50% / 0.6)",
+              color: "hsl(43 96% 80%)",
+              boxShadow: "0 4px 20px hsl(43 96% 50% / 0.25), inset 0 1px 0 hsl(43 96% 80% / 0.2)",
+              textShadow: "0 0 12px hsl(43 96% 50% / 0.4)",
             }}
           >
             🏠 Kembali ke Beranda
