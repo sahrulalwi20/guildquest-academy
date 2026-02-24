@@ -192,9 +192,17 @@ export default function Auth() {
         </form>
 
         {/* Back */}
-        <div className="text-center mt-4">
-          <button onClick={() => navigate("/")} className="text-sm font-bold" style={{ color: "hsl(43 40% 60%)" }}>
-            ← Kembali ke Beranda
+        <div className="text-center mt-6">
+          <button
+            onClick={() => navigate("/")}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all hover:scale-105"
+            style={{
+              background: "hsl(43 96% 50% / 0.15)",
+              border: "2px solid hsl(43 96% 50% / 0.4)",
+              color: "hsl(43 96% 70%)",
+            }}
+          >
+            🏠 Kembali ke Beranda
           </button>
         </div>
       </div>
