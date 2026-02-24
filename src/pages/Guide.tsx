@@ -39,9 +39,9 @@ const steps = [
 ];
 
 const roles = [
-  { icon: "🛡️", name: "Tank", color: "hsl(218 75% 52%)", desc: "Pertahanan tinggi (DEF ×1.8), serangan sedang (ATK ×0.8). Pelindung guild!" },
-  { icon: "💚", name: "Support", color: "hsl(148 60% 38%)", desc: "Seimbang antara serangan (ATK ×1.0) dan pertahanan (DEF ×1.5). Penyokong tim!" },
-  { icon: "⚔️", name: "DPS", color: "hsl(0 80% 55%)", desc: "Serangan tinggi (ATK ×1.5), pertahanan rendah (DEF ×0.5). Penyerang utama!" },
+  { icon: "🛡️", name: "Tank", color: "hsl(218 75% 52%)", desc: "Pertahanan murni (Base ATK 0, Base DEF 10). Pelindung guild di garis depan!" },
+  { icon: "💚", name: "Support", color: "hsl(148 60% 38%)", desc: "Serangan & pertahanan seimbang (Base ATK 5, Base DEF 5). Penyokong tim serbabisa!" },
+  { icon: "⚔️", name: "DPS", color: "hsl(0 80% 55%)", desc: "Serangan murni (Base ATK 10, Base DEF 0). Penyerang utama penghancur monster!" },
 ];
 
 const rules = [
