@@ -1,14 +1,16 @@
 import { useState } from "react";
 import guildHQ from "@/assets/guild-hq.png";
 import { Link, useNavigate } from "react-router-dom";
-import { Sword, Star, Shield, ChevronRight, Moon, Flag } from "lucide-react";
+import { Shield, ChevronRight, Moon, Flag, CloudOff, Cloud } from "lucide-react";
 import { useHoliday } from "@/context/HolidayContext";
 import { useGameData } from "@/context/GameDataContext";
+import { useAuth } from "@/context/AuthContext";
 import LoreModal from "@/components/LoreModal";
 
 export default function Home() {
   const { isOffDay, isSunday, isHoliday, offDayLabel, todayHoliday } = useHoliday();
   const { students } = useGameData();
+  const { authMode, startAsGuest, user } = useAuth();
   const [loreOpen, setLoreOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -22,11 +24,18 @@ export default function Home() {
     }
   };
 
+  const handleGuestStart = () => {
+    startAsGuest();
+    handleStart();
+  };
+
   const handleLoreClose = () => {
     localStorage.setItem("lore_seen", "1");
     setLoreOpen(false);
     navigate("/markas");
   };
+
+  const isAuthenticated = authMode === "authenticated";
 
   return (
     <div className="min-h-screen">
@@ -66,6 +75,7 @@ export default function Home() {
           </span>
         </div>
       )}
+
       {/* Hero Section */}
       <section
         className="relative overflow-hidden"
@@ -92,8 +102,10 @@ export default function Home() {
 
         <div className="max-w-6xl mx-auto px-4 pt-14 pb-0 text-center relative z-10">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 text-sm font-bold animate-slide-up"
-            style={{ background: "hsl(43 96% 50% / 0.15)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(43 96% 70%)" }}>
+          <div
+            className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 text-sm font-bold animate-slide-up"
+            style={{ background: "hsl(43 96% 50% / 0.15)", border: "1.5px solid hsl(43 96% 50%)", color: "hsl(43 96% 70%)" }}
+          >
             <Shield className="w-4 h-4" />
             Selamat Datang, Petualang Muda!
           </div>
@@ -101,28 +113,53 @@ export default function Home() {
           {/* Title */}
           <h1
             className="text-4xl sm:text-5xl md:text-7xl font-black mb-4 leading-tight animate-slide-up"
-            style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 70%)", animationDelay: "0.1s", textShadow: "0 0 40px hsl(43 96% 50% / 0.4)" }}
+            style={{
+              fontFamily: "Cinzel, serif",
+              color: "hsl(43 96% 70%)",
+              animationDelay: "0.1s",
+              textShadow: "0 0 40px hsl(43 96% 50% / 0.4)",
+            }}
           >
             Class of Guild
           </h1>
-          <h2
-            className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 animate-slide-up"
-            style={{ color: "hsl(43 96% 90%)", animationDelay: "0.2s" }}
-          >
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 animate-slide-up" style={{ color: "hsl(43 96% 90%)", animationDelay: "0.2s" }}>
             Petualangan Belajar Dimulai!
           </h2>
-          <p
-            className="text-base sm:text-lg mb-8 max-w-xl mx-auto animate-slide-up"
-            style={{ color: "hsl(43 40% 75%)", animationDelay: "0.3s" }}
-          >
+          <p className="text-base sm:text-lg mb-8 max-w-xl mx-auto animate-slide-up" style={{ color: "hsl(43 40% 75%)", animationDelay: "0.3s" }}>
             Selesaikan misi kelas, kumpulkan XP, dan bawa guildmu ke puncak kejayaan! 🌟
           </p>
 
-          {/* CTA Button */}
-          <button onClick={handleStart} className="btn-gold text-xl px-10 py-4 animate-slide-up inline-flex items-center gap-2" style={{ animationDelay: "0.4s" }}>
-            ⚔️ Mulai Petualangan
-            <ChevronRight className="w-5 h-5" />
-          </button>
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-center animate-slide-up" style={{ animationDelay: "0.4s" }}>
+            {isAuthenticated ? (
+              <button onClick={handleStart} className="btn-gold text-xl px-10 py-4 inline-flex items-center gap-2">
+                ⚔️ Lanjut Petualangan
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <>
+                <button onClick={handleGuestStart} className="btn-gold text-lg px-8 py-3.5 inline-flex items-center gap-2">
+                  <CloudOff className="w-5 h-5" />
+                  Mulai sebagai Tamu
+                  <span className="text-xs opacity-80">(Local Save)</span>
+                </button>
+                <Link
+                  to="/auth"
+                  className="btn-emerald text-lg px-8 py-3.5 inline-flex items-center gap-2"
+                >
+                  <Cloud className="w-5 h-5" />
+                  Masuk / Daftar
+                  <span className="text-xs opacity-80">(Cloud Save)</span>
+                </Link>
+              </>
+            )}
+          </div>
+
+          {isAuthenticated && user && (
+            <p className="mt-3 text-xs font-semibold animate-slide-up" style={{ color: "hsl(148 60% 60%)", animationDelay: "0.5s" }}>
+              ☁️ Cloud Save aktif — {user.email}
+            </p>
+          )}
 
           <LoreModal open={loreOpen} onClose={handleLoreClose} />
 
@@ -134,7 +171,6 @@ export default function Home() {
               className="w-full max-w-2xl mx-auto rounded-t-3xl object-cover"
               style={{ maxHeight: "380px", objectPosition: "center top" }}
             />
-            {/* Gradient fade bottom */}
             <div
               className="absolute bottom-0 left-0 right-0 h-24 rounded-b-3xl"
               style={{ background: "linear-gradient(to top, hsl(38 60% 94%), transparent)" }}
@@ -155,9 +191,15 @@ export default function Home() {
             { icon: "📜", title: "Laporan Quest", desc: "Isi laporan belajar harianmu dalam format quest!", to: "/quest", color: "hsl(43 96% 45%)" },
           ].map((item) => (
             <Link key={item.to} to={item.to} className="guild-card group cursor-pointer">
-              <div className="text-5xl mb-3 animate-float" style={{ animationDelay: "0.2s" }}>{item.icon}</div>
-              <h3 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: item.color }}>{item.title}</h3>
-              <p className="text-sm" style={{ color: "hsl(28 30% 40%)" }}>{item.desc}</p>
+              <div className="text-5xl mb-3 animate-float" style={{ animationDelay: "0.2s" }}>
+                {item.icon}
+              </div>
+              <h3 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: item.color }}>
+                {item.title}
+              </h3>
+              <p className="text-sm" style={{ color: "hsl(28 30% 40%)" }}>
+                {item.desc}
+              </p>
               <div className="mt-4 flex items-center gap-1 text-sm font-bold" style={{ color: item.color }}>
                 Mulai Misi <ChevronRight className="w-4 h-4" />
               </div>
@@ -181,8 +223,12 @@ export default function Home() {
             ].map((stat) => (
               <div key={stat.label}>
                 <div className="text-3xl mb-1">{stat.icon}</div>
-                <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 70%)" }}>{stat.value}</div>
-                <div className="text-sm" style={{ color: "hsl(43 40% 65%)" }}>{stat.label}</div>
+                <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 70%)" }}>
+                  {stat.value}
+                </div>
+                <div className="text-sm" style={{ color: "hsl(43 40% 65%)" }}>
+                  {stat.label}
+                </div>
               </div>
             ))}
           </div>
