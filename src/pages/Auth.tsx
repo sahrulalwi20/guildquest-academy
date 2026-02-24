@@ -165,7 +165,7 @@ export default function Auth() {
             )}
           </button>
 
-          <div className="text-center">
+          <div className="text-center space-y-2">
             <button
               type="button"
               onClick={() => {
@@ -173,11 +173,21 @@ export default function Auth() {
                 setError("");
                 setSuccess("");
               }}
-              className="text-sm font-bold transition-colors hover:underline"
+              className="text-sm font-bold transition-colors hover:underline block mx-auto"
               style={{ color: "hsl(43 96% 60%)" }}
             >
               {isRegister ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar"}
             </button>
+            {!isRegister && (
+              <button
+                type="button"
+                onClick={() => navigate("/forgot-password")}
+                className="text-xs transition-colors hover:underline block mx-auto"
+                style={{ color: "hsl(43 40% 55%)" }}
+              >
+                Lupa password?
+              </button>
+            )}
           </div>
         </form>
 
