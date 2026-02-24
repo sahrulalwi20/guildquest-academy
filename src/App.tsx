@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { AuthProvider } from "@/context/AuthContext";
 import { XPProvider } from "@/context/XPContext";
 import { GameDataProvider } from "@/context/GameDataContext";
 import { HolidayProvider, useHoliday } from "@/context/HolidayContext";
@@ -11,6 +12,7 @@ import BgmToggle from "@/components/BgmToggle";
 import { toast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import Home from "./pages/Home";
+import Auth from "./pages/Auth";
 import Guide from "./pages/Guide";
 import Dashboard from "./pages/Dashboard";
 import ActivityA from "./pages/ActivityA";
@@ -35,7 +37,7 @@ function SundayGuard({ children }: { children: React.ReactNode }) {
 
 function AppLayout() {
   const location = useLocation();
-  const hideNav = location.pathname === "/penutup";
+  const hideNav = location.pathname === "/penutup" || location.pathname === "/auth";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -43,6 +45,7 @@ function AppLayout() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/auth" element={<Auth />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/markas" element={<Dashboard />} />
           <Route path="/absensi" element={<SundayGuard><ActivityA /></SundayGuard>} />
@@ -62,17 +65,19 @@ function AppLayout() {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <GameDataProvider>
-        <XPProvider>
-          <HolidayProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <AppLayout />
-            </BrowserRouter>
-          </HolidayProvider>
-        </XPProvider>
-      </GameDataProvider>
+      <AuthProvider>
+        <GameDataProvider>
+          <XPProvider>
+            <HolidayProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <AppLayout />
+              </BrowserRouter>
+            </HolidayProvider>
+          </XPProvider>
+        </GameDataProvider>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

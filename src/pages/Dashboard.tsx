@@ -5,9 +5,10 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { useHoliday } from "@/context/HolidayContext";
+import { useAuth } from "@/context/AuthContext";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { Link } from "react-router-dom";
-import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText } from "lucide-react";
+import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText, Cloud } from "lucide-react";
 
 const missionDefs = [
   { key: "absensi" as const, icon: "📋", label: "Absensi Hari Ini", xp: 30, to: "/absensi", color: "hsl(218 75% 52%)" },
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const { guildXP, guildLevel, targetXP, gold, dungeonLog, completedMissions, completedCount, isSaturday, justLeveledUp, clearLevelUp, addXP } = useXP();
   const { isOffDay, offDayLabel } = useHoliday();
   const { students } = useGameData();
+  const { authMode } = useAuth();
   const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
   const activeMissions = 3 - completedCount;
 
@@ -33,11 +35,40 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen py-10">
       <Confetti active={justLeveledUp} intensity="epic" />
+
+      {/* Guest Banner */}
+      {authMode === "guest" && (
+        <div
+          className="max-w-5xl mx-auto px-4 mb-6 animate-slide-up"
+        >
+          <div
+            className="rounded-2xl px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-2"
+            style={{
+              background: "linear-gradient(135deg, hsl(43 96% 50% / 0.08), hsl(218 75% 52% / 0.08))",
+              borderColor: "hsl(43 96% 50% / 0.3)",
+            }}
+          >
+            <p className="text-sm font-bold flex items-center gap-2" style={{ color: "hsl(28 50% 25%)" }}>
+              <Cloud className="w-4 h-4" style={{ color: "hsl(218 75% 52%)" }} />
+              Kamu bermain sebagai <span style={{ color: "hsl(0 80% 50%)" }}>Tamu</span>. Daftar sekarang agar markasmu tersimpan permanen di Cloud!
+            </p>
+            <Link
+              to="/auth"
+              className="btn-emerald text-sm px-5 py-2 whitespace-nowrap"
+            >
+              ☁️ Daftar Sekarang
+            </Link>
+          </div>
+        </div>
+      )}
+
       {justLeveledUp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-          <div className="animate-bounce-in rounded-3xl p-8 text-center pointer-events-auto cursor-pointer"
+          <div
+            className="animate-bounce-in rounded-3xl p-8 text-center pointer-events-auto cursor-pointer"
             onClick={clearLevelUp}
-            style={{ background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 38%))", boxShadow: "0 0 60px hsl(43 96% 50% / 0.6)" }}>
+            style={{ background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(38 90% 38%))", boxShadow: "0 0 60px hsl(43 96% 50% / 0.6)" }}
+          >
             <div className="text-5xl mb-3">🏆</div>
             <h2 className="text-2xl font-black mb-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 10%)" }}>
               Level Up!
@@ -47,6 +78,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
       <div className="max-w-5xl mx-auto px-4 space-y-8">
         {/* Header */}
         <div className="text-center animate-slide-up">
@@ -71,16 +103,29 @@ export default function Dashboard() {
             { icon: <Sparkles className="w-5 h-5" />, value: `${completedCount}`, label: "Misi Selesai", color: "hsl(148 60% 38%)" },
             { icon: <Clock className="w-5 h-5" />, value: `${activeMissions}`, label: "Misi Aktif", color: "hsl(0 80% 55%)" },
           ].map((stat, i) => (
-            <div key={i} className="rounded-2xl p-4 text-center border-2"
-              style={{ background: "linear-gradient(160deg, hsl(38 65% 98%), hsl(38 55% 91%))", borderColor: "hsl(38 40% 82%)", boxShadow: "0 2px 12px hsl(28 50% 14% / 0.08)" }}>
-              <div style={{ color: stat.color }} className="flex justify-center mb-1">{stat.icon}</div>
-              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{stat.value}</div>
-              <div className="text-xs font-semibold" style={{ color: "hsl(28 30% 45%)" }}>{stat.label}</div>
+            <div
+              key={i}
+              className="rounded-2xl p-4 text-center border-2"
+              style={{
+                background: "linear-gradient(160deg, hsl(38 65% 98%), hsl(38 55% 91%))",
+                borderColor: "hsl(38 40% 82%)",
+                boxShadow: "0 2px 12px hsl(28 50% 14% / 0.08)",
+              }}
+            >
+              <div style={{ color: stat.color }} className="flex justify-center mb-1">
+                {stat.icon}
+              </div>
+              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+                {stat.value}
+              </div>
+              <div className="text-xs font-semibold" style={{ color: "hsl(28 30% 45%)" }}>
+                {stat.label}
+              </div>
             </div>
           ))}
         </div>
 
-        {/* ═══ Battle Panel ═══ */}
+        {/* Battle Panel */}
         <div className={`animate-slide-up ${isOffDay ? "opacity-40 pointer-events-none" : ""}`} style={{ animationDelay: "0.18s" }}>
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
             ⚔️ Panel Pertempuran
@@ -98,23 +143,25 @@ export default function Dashboard() {
                   </span>
                 </div>
                 <div className="w-full h-4 rounded-full overflow-hidden" style={{ background: "hsl(148 20% 20%)" }}>
-                  <div className="h-full rounded-full transition-all duration-700"
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
                     style={{
                       width: `${(battle.guildHP / battle.DEFAULT_GUILD_HP) * 100}%`,
-                      background: battle.guildHP > 500
-                        ? "linear-gradient(90deg, hsl(148 60% 45%), hsl(148 60% 55%))"
-                        : battle.guildHP > 200
-                        ? "linear-gradient(90deg, hsl(43 96% 45%), hsl(43 96% 55%))"
-                        : "linear-gradient(90deg, hsl(0 80% 45%), hsl(0 80% 55%))",
-                    }} />
+                      background:
+                        battle.guildHP > 500
+                          ? "linear-gradient(90deg, hsl(148 60% 45%), hsl(148 60% 55%))"
+                          : battle.guildHP > 200
+                          ? "linear-gradient(90deg, hsl(43 96% 45%), hsl(43 96% 55%))"
+                          : "linear-gradient(90deg, hsl(0 80% 45%), hsl(0 80% 55%))",
+                    }}
+                  />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Daily + Weekly Boss side by side */}
+          {/* Daily + Weekly Boss */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            {/* Daily Boss */}
             <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))", borderColor: "hsl(270 40% 40%)" }}>
               <div className="flex items-center gap-3">
                 <span className="text-3xl">{isOffDay ? "😴" : battle.dailyBossHP <= 0 ? "💀" : "👹"}</span>
@@ -124,14 +171,12 @@ export default function Dashboard() {
                     <span style={{ color: "hsl(270 60% 70%)" }}>{battle.dailyBossHP}/{battle.dynamicDailyBossHP}</span>
                   </div>
                   <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)" }}>
-                    <div className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
+                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(270 60% 50%), hsl(270 60% 65%))" }} />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Weekly Boss */}
             <div className="rounded-2xl p-4 border-2" style={{ background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(270 30% 20%))", borderColor: "hsl(0 40% 35%)" }}>
               <div className="flex items-center gap-3">
                 <span className="text-3xl">{isOffDay ? "😴" : battle.weeklyBossHP <= 0 ? "💀" : "🐲"}</span>
@@ -141,8 +186,7 @@ export default function Dashboard() {
                     <span style={{ color: "hsl(0 80% 70%)" }}>{battle.weeklyBossHP}/{battle.dynamicWeeklyBossHP}</span>
                   </div>
                   <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
-                    <div className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${battle.dynamicWeeklyBossHP > 0 ? (battle.weeklyBossHP / battle.dynamicWeeklyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${battle.dynamicWeeklyBossHP > 0 ? (battle.weeklyBossHP / battle.dynamicWeeklyBossHP) * 100 : 0}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
                   </div>
                   <p className="text-xs mt-1 font-semibold" style={{ color: isSaturday ? "hsl(148 60% 60%)" : "hsl(0 30% 60%)" }}>
                     {isSaturday ? "🔥 Hari Sabtu — Serang!" : "📅 Raid setiap Sabtu"}
@@ -152,20 +196,16 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Banks: Damage + Shield */}
+          {/* Banks */}
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div className="rounded-2xl p-4 border-2 text-center" style={{ background: "linear-gradient(160deg, hsl(0 30% 14%), hsl(0 25% 18%))", borderColor: "hsl(0 40% 30%)" }}>
               <Swords className="w-6 h-6 mx-auto mb-1" style={{ color: "hsl(0 80% 60%)" }} />
-              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 60%)" }}>
-                {Math.round(battle.weeklyDamageBank)}
-              </div>
+              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(43 96% 60%)" }}>{Math.round(battle.weeklyDamageBank)}</div>
               <div className="text-xs font-semibold" style={{ color: "hsl(0 40% 60%)" }}>⚡ Bank Damage</div>
             </div>
             <div className="rounded-2xl p-4 border-2 text-center" style={{ background: "linear-gradient(160deg, hsl(218 30% 14%), hsl(218 25% 18%))", borderColor: "hsl(218 40% 30%)" }}>
               <Shield className="w-6 h-6 mx-auto mb-1" style={{ color: "hsl(218 75% 60%)" }} />
-              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(148 60% 60%)" }}>
-                {Math.round(battle.weeklyShieldBank)}
-              </div>
+              <div className="text-2xl font-black" style={{ fontFamily: "Cinzel, serif", color: "hsl(148 60% 60%)" }}>{Math.round(battle.weeklyShieldBank)}</div>
               <div className="text-xs font-semibold" style={{ color: "hsl(218 40% 60%)" }}>🛡️ Bank Perisai</div>
             </div>
           </div>
@@ -198,14 +238,12 @@ export default function Dashboard() {
                 return (
                   <div key={i} className="guild-card flex items-center justify-between opacity-60">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
-                        style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
+                      <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
                         😴
                       </div>
                       <div>
                         <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                          style={{ background: "hsl(28 30% 45% / 0.12)", color: "hsl(28 30% 45%)" }}>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: "hsl(28 30% 45% / 0.12)", color: "hsl(28 30% 45%)" }}>
                           {offDayLabel || "🌙 Libur Istirahat"}
                         </span>
                       </div>
@@ -216,15 +254,13 @@ export default function Dashboard() {
               return (
                 <Link key={i} to={m.to} className="guild-card flex items-center justify-between group">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
-                      style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style={{ background: `${m.color}22`, border: `2px solid ${m.color}44` }}>
                       {m.icon}
                     </div>
                     <div>
                       <p className="font-bold" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{m.label}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                          style={{ background: m.done ? "hsl(148 60% 38% / 0.12)" : "hsl(0 80% 55% / 0.12)", color: m.done ? "hsl(148 60% 35%)" : "hsl(0 80% 45%)" }}>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: m.done ? "hsl(148 60% 38% / 0.12)" : "hsl(0 80% 55% / 0.12)", color: m.done ? "hsl(148 60% 35%)" : "hsl(0 80% 45%)" }}>
                           {m.status}
                         </span>
                         <span className="badge-gold text-xs">+{m.xp} XP</span>
@@ -245,10 +281,16 @@ export default function Dashboard() {
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {topMembers.map((m) => (
-              <div key={m.id} className="rounded-2xl p-4 text-center border-2 transition-all duration-200 hover:-translate-y-1"
-                style={{ background: "linear-gradient(160deg, hsl(38 65% 98%), hsl(38 55% 90%))", borderColor: "hsl(38 40% 82%)", boxShadow: "0 2px 12px hsl(28 50% 14% / 0.08)" }}>
-                <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl mx-auto mb-2"
-                  style={{ background: "hsl(43 96% 50% / 0.15)", border: "2px solid hsl(43 96% 50%)" }}>
+              <div
+                key={m.id}
+                className="rounded-2xl p-4 text-center border-2 transition-all duration-200 hover:-translate-y-1"
+                style={{
+                  background: "linear-gradient(160deg, hsl(38 65% 98%), hsl(38 55% 90%))",
+                  borderColor: "hsl(38 40% 82%)",
+                  boxShadow: "0 2px 12px hsl(28 50% 14% / 0.08)",
+                }}
+              >
+                <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl mx-auto mb-2" style={{ background: "hsl(43 96% 50% / 0.15)", border: "2px solid hsl(43 96% 50%)" }}>
                   {getGenderAvatar(m.gender)}
                 </div>
                 <p className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{m.name.split(" ")[0]}</p>

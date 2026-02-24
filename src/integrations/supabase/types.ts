@@ -47,6 +47,7 @@ export type Database = {
           timezone: string
           total_xp: number
           updated_at: string
+          user_id: string | null
           weekly_boss_hp: number
           weekly_damage_bank: number
           weekly_shield_bank: number
@@ -83,6 +84,7 @@ export type Database = {
           timezone?: string
           total_xp?: number
           updated_at?: string
+          user_id?: string | null
           weekly_boss_hp?: number
           weekly_damage_bank?: number
           weekly_shield_bank?: number
@@ -119,6 +121,7 @@ export type Database = {
           timezone?: string
           total_xp?: number
           updated_at?: string
+          user_id?: string | null
           weekly_boss_hp?: number
           weekly_damage_bank?: number
           weekly_shield_bank?: number
@@ -152,18 +155,21 @@ export type Database = {
           id: number
           scores: Json
           subject: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
           id?: number
           scores?: Json
           subject?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           id?: number
           scores?: Json
           subject?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -176,6 +182,7 @@ export type Database = {
           name: string
           role: string
           sort_order: number
+          user_id: string | null
         }
         Insert: {
           avatar?: string
@@ -185,6 +192,7 @@ export type Database = {
           name: string
           role?: string
           sort_order?: number
+          user_id?: string | null
         }
         Update: {
           avatar?: string
@@ -194,6 +202,25 @@ export type Database = {
           name?: string
           role?: string
           sort_order?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -202,10 +229,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      setup_new_user: { Args: never; Returns: Json }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -332,6 +366,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

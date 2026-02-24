@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, ReactNode } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { createGuestStorage, createCloudStorage, type GameStorage } from "@/lib/gameStorage";
 import { supabase } from "@/integrations/supabase/client";
 
 export type RPGRole = "Tank" | "Support" | "DPS";
@@ -43,8 +45,8 @@ export interface QuestResult {
   timestamp: string;
 }
 
-export type StudentScores = Record<string, number>; // studentId -> score
-export type PiketSchedule = Record<string, number[]>; // dayKey -> studentIds
+export type StudentScores = Record<string, number>;
+export type PiketSchedule = Record<string, number[]>;
 
 export interface ScoreHistoryEntry {
   id: number;
@@ -60,37 +62,33 @@ interface GameDataContextType {
   removeStudent: (id: number) => void;
   updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => void;
   loading: boolean;
-
   attendanceResult: AttendanceResult | null;
   saveAttendance: (present: number[], absent: number[], sick: number[], alpha: number[]) => void;
-
   piketResult: PiketResult | null;
   savePiket: (connections: { task: string; studentName: string }[]) => void;
-
   questResult: QuestResult | null;
   saveQuest: (answers: Record<string, string>) => void;
-
   studentScores: StudentScores;
   saveStudentScores: (scores: StudentScores) => void;
   resetStudentScores: () => void;
-
   scoreSubject: string;
   saveScoreSubject: (subject: string) => void;
-
   scoreHistory: ScoreHistoryEntry[];
   addScoreHistory: (subject: string, scores: StudentScores) => Promise<void>;
   deleteScoreHistory: (id: number) => Promise<void>;
   loadScoreHistory: () => Promise<void>;
-
   piketTasks: PiketTask[];
   savePiketTasks: (tasks: PiketTask[]) => void;
   piketMemberIds: PiketSchedule;
   savePiketMemberIds: (schedule: PiketSchedule) => void;
+  storage: GameStorage | null;
 }
 
 const GameDataContext = createContext<GameDataContextType | null>(null);
 
 export function GameDataProvider({ children }: { children: ReactNode }) {
+  const { authMode, userId, loading: authLoading } = useAuth();
+
   const [students, setStudentsState] = useState<Student[]>([]);
   const [attendanceResult, setAttendanceResult] = useState<AttendanceResult | null>(null);
   const [piketResult, setPiketResult] = useState<PiketResult | null>(null);
@@ -102,183 +100,236 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [scoreHistory, setScoreHistory] = useState<ScoreHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load initial data from DB
+  const storage = useMemo<GameStorage | null>(() => {
+    if (authMode === "guest") return createGuestStorage();
+    if (userId) return createCloudStorage(userId);
+    return null;
+  }, [authMode, userId]);
+
+  // ─── Load Data ─────────────────────────────────────────────────────
   useEffect(() => {
+    if (authLoading || !storage) return;
+
     async function load() {
       try {
-        const [studentsRes, stateRes] = await Promise.all([
-          supabase.from("students").select("*").order("sort_order"),
-          supabase.from("game_state").select("*").eq("id", 1).maybeSingle(),
+        const [studentsData, gs] = await Promise.all([
+          storage!.loadStudents(),
+          storage!.loadGameState(),
         ]);
 
-        if (studentsRes.data) {
-          setStudentsState(studentsRes.data.map((s: any) => ({
-            id: s.id, name: s.name, avatar: s.avatar, role: s.role as RPGRole, gender: (s.gender || "L") as "L" | "P",
-          })));
+        // Cloud: if no game_state row yet, setup and retry
+        let gameState = gs;
+        if (!gameState && authMode === "authenticated" && userId) {
+          try { await supabase.rpc("setup_new_user"); } catch {}
+          gameState = await storage!.loadGameState();
         }
 
-        if (stateRes.data) {
-          const gs = stateRes.data as any;
-          if (gs.attendance_timestamp) {
+        if (studentsData) {
+          setStudentsState(
+            studentsData.map((s: any) => ({
+              id: s.id,
+              name: s.name,
+              avatar: s.avatar,
+              role: s.role as RPGRole,
+              gender: (s.gender || "L") as "L" | "P",
+            }))
+          );
+        }
+
+        if (gameState) {
+          const g = gameState as any;
+          if (g.attendance_timestamp) {
             setAttendanceResult({
-              present: gs.attendance_present || [],
-              absent: gs.attendance_absent || [],
-              sick: gs.attendance_sick || [],
-              alpha: gs.attendance_alpha || [],
-              timestamp: gs.attendance_timestamp,
+              present: g.attendance_present || [],
+              absent: g.attendance_absent || [],
+              sick: g.attendance_sick || [],
+              alpha: g.attendance_alpha || [],
+              timestamp: g.attendance_timestamp,
             });
           }
-          if (gs.piket_timestamp) {
-            setPiketResult({
-              connections: gs.piket_connections || [],
-              timestamp: gs.piket_timestamp,
-            });
+          if (g.piket_timestamp) {
+            setPiketResult({ connections: g.piket_connections || [], timestamp: g.piket_timestamp });
           }
-          if (gs.quest_timestamp) {
-            setQuestResult({
-              answers: gs.quest_answers || {},
-              timestamp: gs.quest_timestamp,
-            });
+          if (g.quest_timestamp) {
+            setQuestResult({ answers: g.quest_answers || {}, timestamp: g.quest_timestamp });
           }
-          if (gs.student_scores) {
-            setStudentScores(gs.student_scores as StudentScores);
-          }
-          if (gs.score_subject) {
-            setScoreSubject(gs.score_subject as string);
-          }
-          if (gs.piket_tasks) {
-            setPiketTasks(gs.piket_tasks as PiketTask[]);
-          }
-          if (gs.piket_member_ids) {
-            setPiketMemberIds(gs.piket_member_ids as PiketSchedule);
-          }
+          if (g.student_scores) setStudentScores(g.student_scores as StudentScores);
+          if (g.score_subject) setScoreSubject(g.score_subject as string);
+          if (g.piket_tasks) setPiketTasks(g.piket_tasks as PiketTask[]);
+          if (g.piket_member_ids) setPiketMemberIds(g.piket_member_ids as PiketSchedule);
         }
       } catch (err) {
         console.error("GameDataProvider load error:", err);
       }
       setLoading(false);
     }
-    load();
-  }, []);
 
+    setLoading(true);
+    load();
+  }, [authMode, userId, authLoading, storage]);
+
+  // ─── Students CRUD ─────────────────────────────────────────────────
   const setStudents = useCallback((newStudents: Student[]) => {
     setStudentsState(newStudents);
   }, []);
 
-  const addStudent = useCallback(async (name: string, role: RPGRole = "DPS", gender: "L" | "P" = "L") => {
-    const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
-    const maxOrder = students.length > 0 ? Math.max(...students.map(s => s.id)) : 0;
-    const { data } = await supabase.from("students").insert({
-      name, avatar, role, gender, sort_order: maxOrder + 1,
-    }).select().single();
-    if (data) {
-      setStudentsState((prev) => [...prev, { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole, gender: (data.gender || "L") as "L" | "P" }]);
-    }
-  }, []);
+  const addStudent = useCallback(
+    async (name: string, role: RPGRole = "DPS", gender: "L" | "P" = "L") => {
+      if (!storage) return;
+      const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+      const maxOrder = students.length > 0 ? Math.max(...students.map((s) => s.id)) : 0;
+      const data = await storage.insertStudent({ name, avatar, role, gender, sort_order: maxOrder + 1 });
+      if (data) {
+        setStudentsState((prev) => [
+          ...prev,
+          { id: data.id, name: data.name, avatar: data.avatar, role: data.role as RPGRole, gender: (data.gender || "L") as "L" | "P" },
+        ]);
+      }
+    },
+    [storage, students]
+  );
 
-  const removeStudent = useCallback(async (id: number) => {
-    await supabase.from("students").delete().eq("id", id);
-    setStudentsState((prev) => prev.filter((s) => s.id !== id));
-  }, []);
+  const removeStudent = useCallback(
+    async (id: number) => {
+      if (!storage) return;
+      await storage.deleteStudent(id);
+      setStudentsState((prev) => prev.filter((s) => s.id !== id));
+    },
+    [storage]
+  );
 
-  const updateStudent = useCallback(async (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => {
-    await supabase.from("students").update(updates).eq("id", id);
-    setStudentsState((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
-  }, []);
+  const updateStudent = useCallback(
+    async (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => {
+      if (!storage) return;
+      await storage.updateStudent(id, updates);
+      setStudentsState((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+    },
+    [storage]
+  );
 
-  const saveAttendance = useCallback(async (present: number[], absent: number[], sick: number[], alpha: number[]) => {
-    const timestamp = new Date().toLocaleString("id-ID");
-    await supabase.from("game_state").update({
-      attendance_present: present,
-      attendance_absent: absent,
-      attendance_sick: sick,
-      attendance_alpha: alpha,
-      attendance_timestamp: timestamp,
-      completed_absensi: true,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-    setAttendanceResult({ present, absent, sick, alpha, timestamp });
-  }, []);
+  // ─── Game State Saves ──────────────────────────────────────────────
+  const saveAttendance = useCallback(
+    async (present: number[], absent: number[], sick: number[], alpha: number[]) => {
+      if (!storage) return;
+      const timestamp = new Date().toLocaleString("id-ID");
+      await storage.updateGameState({
+        attendance_present: present,
+        attendance_absent: absent,
+        attendance_sick: sick,
+        attendance_alpha: alpha,
+        attendance_timestamp: timestamp,
+        completed_absensi: true,
+      });
+      setAttendanceResult({ present, absent, sick, alpha, timestamp });
+    },
+    [storage]
+  );
 
-  const savePiket = useCallback(async (connections: { task: string; studentName: string }[]) => {
-    const timestamp = new Date().toLocaleString("id-ID");
-    await supabase.from("game_state").update({
-      piket_connections: connections,
-      piket_timestamp: timestamp,
-      completed_piket: true,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-    setPiketResult({ connections, timestamp });
-  }, []);
+  const savePiket = useCallback(
+    async (connections: { task: string; studentName: string }[]) => {
+      if (!storage) return;
+      const timestamp = new Date().toLocaleString("id-ID");
+      await storage.updateGameState({
+        piket_connections: connections,
+        piket_timestamp: timestamp,
+        completed_piket: true,
+      });
+      setPiketResult({ connections, timestamp });
+    },
+    [storage]
+  );
 
-  const saveQuest = useCallback(async (answers: Record<string, string>) => {
-    const timestamp = new Date().toLocaleString("id-ID");
-    await supabase.from("game_state").update({
-      quest_answers: answers,
-      quest_timestamp: timestamp,
-      completed_quest: true,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-    setQuestResult({ answers, timestamp });
-  }, []);
+  const saveQuest = useCallback(
+    async (answers: Record<string, string>) => {
+      if (!storage) return;
+      const timestamp = new Date().toLocaleString("id-ID");
+      await storage.updateGameState({
+        quest_answers: answers,
+        quest_timestamp: timestamp,
+        completed_quest: true,
+      });
+      setQuestResult({ answers, timestamp });
+    },
+    [storage]
+  );
 
-  const saveStudentScores = useCallback(async (scores: StudentScores) => {
-    setStudentScores(scores);
-    await supabase.from("game_state").update({
-      student_scores: scores,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-  }, []);
+  const saveStudentScores = useCallback(
+    async (scores: StudentScores) => {
+      setStudentScores(scores);
+      if (storage) await storage.updateGameState({ student_scores: scores });
+    },
+    [storage]
+  );
 
   const resetStudentScores = useCallback(async () => {
     setStudentScores({});
-    await supabase.from("game_state").update({
-      student_scores: {},
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-  }, []);
+    if (storage) await storage.updateGameState({ student_scores: {} });
+  }, [storage]);
 
-  const saveScoreSubject = useCallback(async (subject: string) => {
-    setScoreSubject(subject);
-    await supabase.from("game_state").update({
-      score_subject: subject,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-  }, []);
+  const saveScoreSubject = useCallback(
+    async (subject: string) => {
+      setScoreSubject(subject);
+      if (storage) await storage.updateGameState({ score_subject: subject });
+    },
+    [storage]
+  );
 
-  const savePiketTasks = useCallback(async (tasks: PiketTask[]) => {
-    setPiketTasks(tasks);
-    await supabase.from("game_state").update({
-      piket_tasks: tasks as any,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-  }, []);
+  const savePiketTasks = useCallback(
+    async (tasks: PiketTask[]) => {
+      setPiketTasks(tasks);
+      if (storage) await storage.updateGameState({ piket_tasks: tasks });
+    },
+    [storage]
+  );
 
-  const savePiketMemberIds = useCallback(async (schedule: PiketSchedule) => {
-    setPiketMemberIds(schedule);
-    await supabase.from("game_state").update({
-      piket_member_ids: schedule as any,
-      updated_at: new Date().toISOString(),
-    }).eq("id", 1);
-  }, []);
+  const savePiketMemberIds = useCallback(
+    async (schedule: PiketSchedule) => {
+      setPiketMemberIds(schedule);
+      if (storage) await storage.updateGameState({ piket_member_ids: schedule });
+    },
+    [storage]
+  );
 
+  // ─── Score History ─────────────────────────────────────────────────
   const loadScoreHistory = useCallback(async () => {
-    const { data } = await supabase.from("score_history").select("*").order("created_at", { ascending: false });
-    if (data) setScoreHistory(data.map((d: any) => ({ id: d.id, subject: d.subject, scores: d.scores as StudentScores, created_at: d.created_at })));
-  }, []);
+    if (!storage) return;
+    const data = await storage.loadScoreHistory();
+    setScoreHistory(
+      data.map((d: any) => ({
+        id: d.id,
+        subject: d.subject,
+        scores: d.scores as StudentScores,
+        created_at: d.created_at,
+      }))
+    );
+  }, [storage]);
 
-  const addScoreHistory = useCallback(async (subject: string, scores: StudentScores) => {
-    const { data } = await supabase.from("score_history").insert({ subject, scores: scores as any }).select().single();
-    if (data) setScoreHistory((prev) => [{ id: data.id, subject: data.subject, scores: data.scores as StudentScores, created_at: data.created_at }, ...prev]);
-  }, []);
+  const addScoreHistory = useCallback(
+    async (subject: string, scores: StudentScores) => {
+      if (!storage) return;
+      const data = await storage.insertScoreHistory({ subject, scores: scores as any });
+      if (data) {
+        setScoreHistory((prev) => [
+          { id: data.id, subject: data.subject, scores: data.scores as StudentScores, created_at: data.created_at },
+          ...prev,
+        ]);
+      }
+    },
+    [storage]
+  );
 
-  const deleteScoreHistory = useCallback(async (id: number) => {
-    await supabase.from("score_history").delete().eq("id", id);
-    setScoreHistory((prev) => prev.filter((h) => h.id !== id));
-  }, []);
+  const deleteScoreHistory = useCallback(
+    async (id: number) => {
+      if (!storage) return;
+      await storage.deleteScoreHistory(id);
+      setScoreHistory((prev) => prev.filter((h) => h.id !== id));
+    },
+    [storage]
+  );
 
-  // Load score history on mount
-  useEffect(() => { loadScoreHistory(); }, [loadScoreHistory]);
+  useEffect(() => {
+    if (!authLoading && storage) loadScoreHistory();
+  }, [authLoading, storage, loadScoreHistory]);
 
   return (
     <GameDataContext.Provider
@@ -292,6 +343,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
         scoreHistory, addScoreHistory, deleteScoreHistory, loadScoreHistory,
         piketTasks, savePiketTasks,
         piketMemberIds, savePiketMemberIds,
+        storage,
       }}
     >
       {children}

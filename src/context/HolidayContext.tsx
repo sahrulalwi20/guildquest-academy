@@ -1,9 +1,11 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/context/AuthContext";
+import { createGuestStorage, createCloudStorage, type GameStorage } from "@/lib/gameStorage";
 
 interface Holiday {
   id: number;
-  date: string; // YYYY-MM-DD
+  date: string;
   name: string;
 }
 
@@ -14,7 +16,7 @@ interface HolidayContextType {
   todayHoliday: Holiday | null;
   isHoliday: boolean;
   isSunday: boolean;
-  isOffDay: boolean; // Sunday OR holiday
+  isOffDay: boolean;
   offDayLabel: string;
   addHoliday: (date: string, name: string) => Promise<void>;
   removeHoliday: (id: number) => Promise<void>;
@@ -24,7 +26,7 @@ interface HolidayContextType {
 const HolidayContext = createContext<HolidayContextType | null>(null);
 
 function getLocalDate(tz: string): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD
+  return new Date().toLocaleDateString("en-CA", { timeZone: tz });
 }
 
 function getLocalDay(tz: string): number {
@@ -32,22 +34,31 @@ function getLocalDay(tz: string): number {
 }
 
 export function HolidayProvider({ children }: { children: ReactNode }) {
+  const { authMode, userId, loading: authLoading } = useAuth();
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [timezone, setTimezoneState] = useState("Asia/Jakarta");
   const [loading, setLoading] = useState(true);
 
+  const storage = useMemo<GameStorage | null>(() => {
+    if (authMode === "guest") return createGuestStorage();
+    if (userId) return createCloudStorage(userId);
+    return null;
+  }, [authMode, userId]);
+
   useEffect(() => {
+    if (authLoading || !storage) return;
+
     async function load() {
-      const [holidayRes, gsRes] = await Promise.all([
+      const [holidayRes, gs] = await Promise.all([
         supabase.from("holidays").select("*").order("date"),
-        supabase.from("game_state").select("timezone").eq("id", 1).maybeSingle(),
+        storage!.loadGameState(),
       ]);
       if (holidayRes.data) setHolidays(holidayRes.data);
-      if (gsRes.data) setTimezoneState((gsRes.data as any).timezone || "Asia/Jakarta");
+      if (gs) setTimezoneState((gs as any).timezone || "Asia/Jakarta");
       setLoading(false);
     }
     load();
-  }, []);
+  }, [authLoading, storage]);
 
   const today = getLocalDate(timezone);
   const dayOfWeek = getLocalDay(timezone);
@@ -71,13 +82,18 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     setHolidays((prev) => prev.filter((h) => h.id !== id));
   }, []);
 
-  const setTimezone = useCallback(async (tz: string) => {
-    setTimezoneState(tz);
-    await supabase.from("game_state").update({ timezone: tz, updated_at: new Date().toISOString() }).eq("id", 1);
-  }, []);
+  const setTimezone = useCallback(
+    async (tz: string) => {
+      setTimezoneState(tz);
+      if (storage) await storage.updateGameState({ timezone: tz });
+    },
+    [storage]
+  );
 
   return (
-    <HolidayContext.Provider value={{ holidays, timezone, loading, todayHoliday, isHoliday, isSunday, isOffDay, offDayLabel, addHoliday, removeHoliday, setTimezone }}>
+    <HolidayContext.Provider
+      value={{ holidays, timezone, loading, todayHoliday, isHoliday, isSunday, isOffDay, offDayLabel, addHoliday, removeHoliday, setTimezone }}
+    >
       {children}
     </HolidayContext.Provider>
   );
