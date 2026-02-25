@@ -156,11 +156,13 @@ export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: nu
           }
         }
 
+        const remainingBossHP = totalClassAtk >= dynamicDailyBossHP ? 0 : Math.max(0, dynamicDailyBossHP - Math.round(totalClassAtk));
+
         const next: BattleState = {
           guildHP,
           weeklyDamageBank,
           weeklyShieldBank,
-          dailyBossHP: dynamicDailyBossHP,
+          dailyBossHP: remainingBossHP,
           weeklyBossHP: prev.weeklyBossHP,
           battleLog: log,
         };
