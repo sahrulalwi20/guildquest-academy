@@ -338,3 +338,69 @@ export function playAlphaSound() {
     osc.stop(t + 0.1);
   });
 }
+
+/* ── Monster Defeat Explosion Sound ── */
+export function playExplosionSound() {
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+
+  // Layer 1: low rumble (noise-like via detuned oscillators)
+  [40, 55, 70].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq + i * 10, now);
+    osc.frequency.exponentialRampToValueAtTime(20, now + 0.8);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+    osc.start(now);
+    osc.stop(now + 0.9);
+  });
+
+  // Layer 2: sharp impact crack
+  const crack = ctx.createOscillator();
+  const crackGain = ctx.createGain();
+  crack.connect(crackGain);
+  crackGain.connect(ctx.destination);
+  crack.type = "square";
+  crack.frequency.setValueAtTime(800, now);
+  crack.frequency.exponentialRampToValueAtTime(60, now + 0.15);
+  crackGain.gain.setValueAtTime(0.2, now);
+  crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  crack.start(now);
+  crack.stop(now + 0.2);
+
+  // Layer 3: debris scatter (short high pops)
+  [0.1, 0.15, 0.22, 0.28, 0.35].forEach((delay) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "triangle";
+    const t = now + delay;
+    const freq = 300 + Math.random() * 600;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.3, t + 0.08);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  });
+
+  // Layer 4: victory chime after explosion
+  [523, 659, 784].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sine";
+    const t = now + 0.5 + i * 0.12;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.1, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    osc.start(t);
+    osc.stop(t + 0.4);
+  });
+}
