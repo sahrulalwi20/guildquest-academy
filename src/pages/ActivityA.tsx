@@ -4,6 +4,7 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
+import { playPresentSound, playIzinSound, playSickSound, playAlphaSound } from "@/lib/sounds";
 import { RotateCcw, Castle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -44,6 +45,14 @@ export default function ActivityA() {
     if (dragId === null || submitted) return;
     const prevZone = members.find((m) => m.id === dragId)?.zone;
     setMembers((prev) => prev.map((m) => (m.id === dragId ? { ...m, zone } : m)));
+
+    // Play zone-specific sound
+    if (zone !== "unassigned" && prevZone !== zone) {
+      if (zone === "present") playPresentSound();
+      else if (zone === "izin") playIzinSound();
+      else if (zone === "sick") playSickSound();
+      else if (zone === "alpha") playAlphaSound();
+    }
 
     if (zone === "present" && prevZone !== "present") {
       addXP(null, 10);
