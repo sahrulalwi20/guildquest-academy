@@ -9,6 +9,10 @@ const floatingNavItems = [
   { to: "/", label: "Beranda", icon: Home },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
   { to: "/kreator", label: "Kreator", icon: User },
+];
+
+const floatingNavItemsWithAdmin = [
+  ...floatingNavItems,
   { to: "/admin", label: "Admin", icon: GraduationCap },
 ];
 
@@ -77,10 +81,13 @@ export default function Navigation() {
         </div>
       </nav>
 
-      {/* Floating vertical nav buttons - only on main pages */}
-      {["/", "/panduan", "/kreator", "/admin"].includes(location.pathname) && (
+      {/* Floating vertical nav buttons */}
+      {["/", "/panduan", "/kreator", "/admin", "/markas"].includes(location.pathname) && (
         <div className="fixed top-20 right-4 z-50 flex flex-col gap-2">
-          {floatingNavItems.map(({ to, label, icon: Icon }) => {
+          {(location.pathname === "/markas" || location.pathname === "/admin"
+            ? floatingNavItemsWithAdmin
+            : floatingNavItems
+          ).map(({ to, label, icon: Icon }) => {
             const isActive = location.pathname === to;
             return (
               <Tooltip key={to} delayDuration={100}>
