@@ -37,6 +37,7 @@ export default function ActivityC() {
   const [attackedIds, setAttackedIds] = useState<Set<number>>(new Set());
   const [monsterHit, setMonsterHit] = useState(false);
   const [displayedHP, setDisplayedHP] = useState<number | null>(null);
+  const [monsterDefeated, setMonsterDefeated] = useState(false);
 
   const { addXP, isSaturday } = useXP();
   const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject, addScoreHistory } = useGameData();
@@ -121,11 +122,16 @@ export default function ActivityC() {
     setTimeout(() => {
       setAttackingIndex(-1);
       battle.executeDailyBattle(battleStudents);
-      setDisplayedHP(null); // reset to actual battle HP
+      setDisplayedHP(null);
       setShowCritical(true);
       setShaking(true);
       setMonsterHit(true);
       try { playImpactSound(); } catch (_) {}
+      // Check if monster is defeated
+      if (runningHP <= 0) {
+        setMonsterDefeated(true);
+        setTimeout(() => setMonsterDefeated(false), 2000);
+      }
       setTimeout(() => { setShaking(false); setMonsterHit(false); }, 600);
       setTimeout(() => setShowCritical(false), 2500);
       addXP("quest", 50);
@@ -162,12 +168,34 @@ export default function ActivityC() {
           <h2 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: dailyMonster.color }}>
             {dailyMonster.emoji} Monster Harian: {dailyMonster.name}
           </h2>
-          <div className={`text-7xl mb-4 inline-block transition-transform duration-200 ${monsterHit ? "monster-hit" : ""}`}
-            style={{
-              filter: currentHP <= 0 ? "grayscale(1) opacity(0.4)" : monsterHit ? "brightness(2) hue-rotate(340deg)" : "none",
-              transition: "filter 0.15s ease",
-            }}>
-            {currentHP <= 0 ? "💀" : dailyMonster.emoji}
+          <div className="relative inline-block">
+            <div className={`text-7xl mb-4 inline-block transition-transform duration-200 ${monsterHit ? "monster-hit" : ""} ${monsterDefeated ? "monster-explode" : ""}`}
+              style={{
+                filter: currentHP <= 0 ? "grayscale(1) opacity(0.4)" : monsterHit ? "brightness(2) hue-rotate(340deg)" : "none",
+                transition: "filter 0.15s ease",
+              }}>
+              {currentHP <= 0 ? "💀" : dailyMonster.emoji}
+            </div>
+            {/* Explosion particles */}
+            {monsterDefeated && (
+              <div className="explosion-container">
+                {Array.from({ length: 16 }).map((_, i) => (
+                  <div key={i} className="explosion-particle" style={{
+                    '--angle': `${(i / 16) * 360}deg`,
+                    '--distance': `${60 + Math.random() * 50}px`,
+                    '--delay': `${Math.random() * 0.15}s`,
+                    '--size': `${6 + Math.random() * 10}px`,
+                    '--color': ['hsl(0 80% 55%)', 'hsl(28 90% 55%)', 'hsl(43 96% 55%)', 'hsl(148 60% 50%)', 'hsl(270 60% 60%)'][i % 5],
+                  } as React.CSSProperties} />
+                ))}
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={`ring-${i}`} className="explosion-ring" style={{
+                    '--ring-delay': `${i * 0.06}s`,
+                  } as React.CSSProperties} />
+                ))}
+                <div className="explosion-flash" />
+              </div>
+            )}
           </div>
 
           {/* Damage number floating above monster */}
@@ -595,6 +623,75 @@ export default function ActivityC() {
 
         .row-attacked {
           transition: background 0.4s ease;
+        }
+
+        /* Monster defeat explosion */
+        @keyframes monster-explode-anim {
+          0% { transform: scale(1); opacity: 1; }
+          30% { transform: scale(1.5); opacity: 1; }
+          60% { transform: scale(0.3); opacity: 0.6; }
+          100% { transform: scale(0); opacity: 0; }
+        }
+        .monster-explode {
+          animation: monster-explode-anim 0.8s ease-out forwards;
+        }
+
+        .explosion-container {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          z-index: 30;
+        }
+
+        @keyframes particle-burst {
+          0% { transform: translate(0, 0) scale(1); opacity: 1; }
+          70% { opacity: 1; }
+          100% {
+            transform: translate(
+              calc(cos(var(--angle)) * var(--distance)),
+              calc(sin(var(--angle)) * var(--distance))
+            ) scale(0);
+            opacity: 0;
+          }
+        }
+        .explosion-particle {
+          position: absolute;
+          width: var(--size);
+          height: var(--size);
+          border-radius: 50%;
+          background: var(--color);
+          box-shadow: 0 0 8px var(--color), 0 0 16px var(--color);
+          animation: particle-burst 0.9s ease-out var(--delay) forwards;
+        }
+
+        @keyframes ring-expand {
+          0% { transform: scale(0); opacity: 0.8; border-width: 4px; }
+          100% { transform: scale(3); opacity: 0; border-width: 1px; }
+        }
+        .explosion-ring {
+          position: absolute;
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          border: 3px solid hsl(43 96% 60%);
+          animation: ring-expand 0.7s ease-out var(--ring-delay) forwards;
+        }
+
+        @keyframes flash-burst {
+          0% { transform: scale(0); opacity: 1; }
+          40% { transform: scale(2.5); opacity: 0.8; }
+          100% { transform: scale(4); opacity: 0; }
+        }
+        .explosion-flash {
+          position: absolute;
+          width: 30px;
+          height: 30px;
+          border-radius: 50%;
+          background: radial-gradient(circle, hsl(43 96% 80%), hsl(43 96% 50% / 0.5), transparent);
+          animation: flash-burst 0.5s ease-out forwards;
         }
       `}</style>
     </div>
