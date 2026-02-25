@@ -136,18 +136,6 @@ export default function ActivityC() {
         setMonsterDefeated(true);
         try { playExplosionSound(); } catch (_) {}
         setTimeout(() => setMonsterDefeated(false), 2000);
-        // Weekly boss takes accumulated damage — animate weekly boss hit
-        setTimeout(() => {
-          setWeeklyBossHit(true);
-          // Check if weekly boss would also be defeated
-          const projWeeklyHP = battle.dynamicWeeklyBossHP - (battle.weeklyDamageBank + totalClassAtk);
-          if (projWeeklyHP <= 0) {
-            setWeeklyBossDefeated(true);
-            try { playExplosionSound(); } catch (_) {}
-            setTimeout(() => setWeeklyBossDefeated(false), 2000);
-          }
-          setTimeout(() => setWeeklyBossHit(false), 500);
-        }, 800);
       }
       setTimeout(() => { setShaking(false); setMonsterHit(false); }, 600);
       setTimeout(() => setShowCritical(false), 2500);
