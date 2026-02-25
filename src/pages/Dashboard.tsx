@@ -8,6 +8,7 @@ import { useHoliday } from "@/context/HolidayContext";
 import { useAuth } from "@/context/AuthContext";
 import { useBattleLogic } from "@/hooks/useBattleLogic";
 import { Link } from "react-router-dom";
+import { useMemo } from "react";
 import { ChevronRight, Shield, Clock, Users, Sparkles, Coins, Swords, Heart, ScrollText, Cloud, BookOpen } from "lucide-react";
 
 const missionDefs = [
@@ -30,7 +31,22 @@ export default function Dashboard() {
     done: completedMissions[m.key],
   }));
 
-  const topMembers = students.slice(0, 4);
+  const { scoreHistory } = useGameData();
+
+  // Rank students by total damage (sum of all scores across history)
+  const topMembers = useMemo(() => {
+    const totalScores: Record<number, number> = {};
+    scoreHistory.forEach((entry) => {
+      Object.entries(entry.scores).forEach(([idStr, score]) => {
+        const id = Number(idStr);
+        totalScores[id] = (totalScores[id] || 0) + (score || 0);
+      });
+    });
+    return [...students]
+      .map((s) => ({ ...s, totalDamage: totalScores[s.id] || 0 }))
+      .sort((a, b) => b.totalDamage - a.totalDamage)
+      .slice(0, 4);
+  }, [students, scoreHistory]);
 
   return (
     <div className="min-h-screen py-10">
@@ -294,8 +310,13 @@ export default function Dashboard() {
                   {getGenderAvatar(m.gender)}
                 </div>
                 <p className="font-bold text-sm" style={{ color: "hsl(28 50% 18%)" }}>{m.name.split(" ")[0]}</p>
-                <div className="mt-1 flex justify-center">
+                <div className="mt-1 flex flex-col items-center gap-1">
                   <RoleBadge role={m.role} size="xs" />
+                  {m.totalDamage > 0 && (
+                    <span className="text-xs font-bold" style={{ color: "hsl(0 80% 55%)" }}>
+                      ⚔️ {m.totalDamage} DMG
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
