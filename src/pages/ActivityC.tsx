@@ -38,6 +38,7 @@ export default function ActivityC() {
   const [monsterHit, setMonsterHit] = useState(false);
   const [displayedHP, setDisplayedHP] = useState<number | null>(null);
   const [monsterDefeated, setMonsterDefeated] = useState(false);
+  const [attackingRole, setAttackingRole] = useState<string | null>(null);
 
   const { addXP, isSaturday } = useXP();
   const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject, addScoreHistory } = useGameData();
@@ -108,6 +109,7 @@ export default function ActivityC() {
       setTimeout(() => {
         const globalIdx = presentStudents.findIndex((s) => s.id === student.id);
         setAttackingIndex(globalIdx);
+        setAttackingRole(student.role);
         setAttackedIds((prev) => new Set(prev).add(student.id));
         setShaking(true);
         setMonsterHit(true);
@@ -115,7 +117,7 @@ export default function ActivityC() {
         // Decrease displayed HP progressively
         runningHP = Math.max(0, runningHP - perStudentDamage[idx]);
         setDisplayedHP(Math.round(runningHP));
-        setTimeout(() => { setShaking(false); setMonsterHit(false); }, 300);
+        setTimeout(() => { setShaking(false); setMonsterHit(false); setAttackingRole(null); }, 300);
       }, idx * DELAY_PER);
     });
 
@@ -159,9 +161,14 @@ export default function ActivityC() {
         <div className={`rounded-3xl border-2 p-6 mb-6 text-center ${shaking ? "animate-shake" : ""}`}
           style={{
             background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))",
-            borderColor: monsterHit ? "hsl(0 80% 50%)" : `${dailyMonster.color}88`,
+            borderColor: monsterHit
+              ? attackingRole === "DPS" ? "hsl(0 80% 50%)" : attackingRole === "Tank" ? "hsl(218 75% 55%)" : attackingRole === "Support" ? "hsl(148 60% 50%)" : "hsl(0 80% 50%)"
+              : `${dailyMonster.color}88`,
             boxShadow: monsterHit
-              ? "0 0 40px hsl(0 80% 50% / 0.5), 0 8px 40px hsl(0 80% 50% / 0.3)"
+              ? attackingRole === "DPS" ? "0 0 40px hsl(0 80% 50% / 0.5), 0 8px 40px hsl(0 80% 50% / 0.3)"
+                : attackingRole === "Tank" ? "0 0 40px hsl(218 75% 55% / 0.5), 0 8px 40px hsl(218 75% 55% / 0.3)"
+                : attackingRole === "Support" ? "0 0 40px hsl(148 60% 50% / 0.5), 0 8px 40px hsl(148 60% 50% / 0.3)"
+                : "0 0 40px hsl(0 80% 50% / 0.5)"
               : `0 8px 40px ${dailyMonster.color}22`,
             transition: "border-color 0.2s, box-shadow 0.2s",
           }}>
@@ -169,13 +176,38 @@ export default function ActivityC() {
             {dailyMonster.emoji} Monster Harian: {dailyMonster.name}
           </h2>
           <div className="relative inline-block">
-            <div className={`text-7xl mb-4 inline-block transition-transform duration-200 ${monsterHit ? "monster-hit" : ""} ${monsterDefeated ? "monster-explode" : ""}`}
+            <div className={`text-7xl mb-4 inline-block transition-transform duration-200 ${monsterHit ? (attackingRole === "DPS" ? "monster-hit-dps" : attackingRole === "Tank" ? "monster-hit-tank" : attackingRole === "Support" ? "monster-hit-support" : "monster-hit") : ""} ${monsterDefeated ? "monster-explode" : ""}`}
               style={{
-                filter: currentHP <= 0 ? "grayscale(1) opacity(0.4)" : monsterHit ? "brightness(2) hue-rotate(340deg)" : "none",
+                filter: currentHP <= 0 ? "grayscale(1) opacity(0.4)"
+                  : monsterHit
+                    ? attackingRole === "DPS" ? "brightness(2) hue-rotate(340deg)"
+                    : attackingRole === "Tank" ? "brightness(1.5) hue-rotate(200deg) saturate(2)"
+                    : attackingRole === "Support" ? "brightness(1.8) hue-rotate(100deg)"
+                    : "brightness(2) hue-rotate(340deg)"
+                  : "none",
                 transition: "filter 0.15s ease",
               }}>
               {currentHP <= 0 ? "💀" : dailyMonster.emoji}
             </div>
+
+            {/* Role-specific hit effects */}
+            {monsterHit && attackingRole === "DPS" && (
+              <div className="role-effect-dps">
+                {[0, 45, 90, 135].map((angle) => (
+                  <div key={angle} className="dps-slash-line" style={{ '--slash-angle': `${angle}deg` } as React.CSSProperties} />
+                ))}
+              </div>
+            )}
+            {monsterHit && attackingRole === "Tank" && (
+              <div className="role-effect-tank" />
+            )}
+            {monsterHit && attackingRole === "Support" && (
+              <div className="role-effect-support">
+                {[0, 60, 120, 180, 240, 300].map((angle) => (
+                  <div key={angle} className="support-sparkle" style={{ '--sparkle-angle': `${angle}deg` } as React.CSSProperties} />
+                ))}
+              </div>
+            )}
             {/* Explosion particles */}
             {monsterDefeated && (
               <div className="explosion-container">
@@ -357,23 +389,26 @@ export default function ActivityC() {
                   ? battle.calcStudentStats({ id: student.id, nama: student.name, role: student.role as BattleStudent["role"], score: studentScore })
                   : null;
 
+                const roleClass = student.role === "DPS" ? "role-dps" : student.role === "Tank" ? "role-tank" : "role-support";
                 return (
                   <div
                     key={student.id}
-                    className={`flex items-center gap-3 px-6 py-3 animate-slide-up relative overflow-hidden ${isThisAttacking ? "row-attacking" : ""} ${hasAttacked ? "row-attacked" : ""}`}
+                    className={`flex items-center gap-3 px-6 py-3 animate-slide-up relative overflow-hidden ${isThisAttacking ? `row-attacking ${roleClass}-attacking` : ""} ${hasAttacked ? "row-attacked" : ""}`}
                     style={{
                       animationDelay: `${i * 0.04}s`,
                       background: isThisAttacking
-                        ? "linear-gradient(90deg, hsl(0 80% 50% / 0.15), hsl(43 96% 50% / 0.1))"
+                        ? student.role === "DPS" ? "linear-gradient(90deg, hsl(0 80% 50% / 0.2), hsl(43 96% 50% / 0.1))"
+                          : student.role === "Tank" ? "linear-gradient(90deg, hsl(218 75% 52% / 0.2), hsl(218 50% 40% / 0.1))"
+                          : "linear-gradient(90deg, hsl(148 60% 40% / 0.2), hsl(148 50% 30% / 0.1))"
                         : hasAttacked
                         ? "hsl(148 60% 40% / 0.08)"
                         : i % 2 === 0 ? "transparent" : "hsl(38 40% 94%)",
                       transition: "background 0.3s ease",
                     }}
                   >
-                    {/* Slash effect overlay */}
+                    {/* Slash effect overlay — role colored */}
                     {isThisAttacking && (
-                      <div className="slash-effect" />
+                      <div className={`slash-effect ${student.role === "DPS" ? "slash-dps" : student.role === "Tank" ? "slash-tank" : "slash-support"}`} />
                     )}
 
                     {/* Avatar */}
@@ -557,6 +592,40 @@ export default function ActivityC() {
         }
         .animate-shake { animation: shake 0.6s ease-in-out; }
 
+        /* DPS: fast multi-slash knockback */
+        @keyframes monster-hit-dps {
+          0% { transform: scale(1) translateX(0) rotate(0); }
+          10% { transform: scale(1.2) translateX(-12px) rotate(-3deg); }
+          25% { transform: scale(0.85) translateX(14px) rotate(2deg); }
+          40% { transform: scale(1.15) translateX(-10px) rotate(-2deg); }
+          60% { transform: scale(0.9) translateX(8px) rotate(1deg); }
+          80% { transform: scale(1.05) translateX(-3px); }
+          100% { transform: scale(1) translateX(0) rotate(0); }
+        }
+        .monster-hit-dps { animation: monster-hit-dps 0.4s ease-out; }
+
+        /* Tank: heavy ground-pound slam */
+        @keyframes monster-hit-tank {
+          0% { transform: scale(1) translateY(0); }
+          20% { transform: scale(1.1) translateY(-15px); }
+          40% { transform: scale(0.8) translateY(8px); }
+          50% { transform: scale(0.75) translateY(10px); }
+          70% { transform: scale(1.1) translateY(-4px); }
+          100% { transform: scale(1) translateY(0); }
+        }
+        .monster-hit-tank { animation: monster-hit-tank 0.45s ease-out; }
+
+        /* Support: magical pulse wave */
+        @keyframes monster-hit-support {
+          0% { transform: scale(1); filter: brightness(1); }
+          25% { transform: scale(1.25); filter: brightness(1.8); }
+          50% { transform: scale(0.85); filter: brightness(0.6); }
+          75% { transform: scale(1.1); filter: brightness(1.3); }
+          100% { transform: scale(1); filter: brightness(1); }
+        }
+        .monster-hit-support { animation: monster-hit-support 0.4s ease-out; }
+
+        /* Fallback */
         @keyframes monster-hit-anim {
           0% { transform: scale(1) translateX(0); }
           15% { transform: scale(1.15) translateX(-8px); }
@@ -566,6 +635,100 @@ export default function ActivityC() {
           100% { transform: scale(1) translateX(0); }
         }
         .monster-hit { animation: monster-hit-anim 0.35s ease-out; }
+
+        /* Role-specific slash colors */
+        .slash-dps {
+          background: linear-gradient(90deg, transparent, hsl(0 80% 55% / 0.7), hsl(43 96% 50% / 0.5), transparent) !important;
+        }
+        .slash-tank {
+          background: linear-gradient(90deg, transparent, hsl(218 75% 55% / 0.7), hsl(218 50% 80% / 0.4), transparent) !important;
+        }
+        .slash-support {
+          background: linear-gradient(90deg, transparent, hsl(148 60% 50% / 0.7), hsl(148 80% 80% / 0.4), transparent) !important;
+        }
+
+        /* Role row attack variants */
+        @keyframes row-slash-dps {
+          0% { transform: translateX(0); }
+          15% { transform: translateX(16px); }
+          30% { transform: translateX(-6px); }
+          50% { transform: translateX(10px); }
+          100% { transform: translateX(0); }
+        }
+        .role-dps-attacking { animation: row-slash-dps 0.35s ease-out; }
+
+        @keyframes row-slam-tank {
+          0% { transform: translateY(0) scale(1); }
+          30% { transform: translateY(-4px) scale(1.02); }
+          60% { transform: translateY(3px) scale(0.98); }
+          100% { transform: translateY(0) scale(1); }
+        }
+        .role-tank-attacking { animation: row-slam-tank 0.4s ease-out; }
+
+        @keyframes row-glow-support {
+          0% { transform: scale(1); box-shadow: none; }
+          40% { transform: scale(1.02); box-shadow: 0 0 20px hsl(148 60% 50% / 0.4); }
+          100% { transform: scale(1); box-shadow: none; }
+        }
+        .role-support-attacking { animation: row-glow-support 0.4s ease-out; }
+
+        /* DPS cross-slash effect on monster */
+        .role-effect-dps {
+          position: absolute; inset: 0;
+          display: flex; align-items: center; justify-content: center;
+          pointer-events: none;
+        }
+        @keyframes dps-slash-line-anim {
+          0% { transform: rotate(var(--slash-angle)) scaleX(0); opacity: 0; }
+          30% { opacity: 1; }
+          100% { transform: rotate(var(--slash-angle)) scaleX(1); opacity: 0; }
+        }
+        .dps-slash-line {
+          position: absolute;
+          width: 100px; height: 3px;
+          background: linear-gradient(90deg, transparent, hsl(0 80% 60%), hsl(43 96% 60%), transparent);
+          border-radius: 2px;
+          animation: dps-slash-line-anim 0.3s ease-out forwards;
+          box-shadow: 0 0 8px hsl(0 80% 50%);
+        }
+
+        /* Tank shockwave ring */
+        @keyframes tank-shockwave {
+          0% { transform: scale(0.3); opacity: 0.9; border-width: 5px; }
+          100% { transform: scale(2.5); opacity: 0; border-width: 1px; }
+        }
+        .role-effect-tank {
+          position: absolute; inset: 0;
+          display: flex; align-items: center; justify-content: center;
+          pointer-events: none;
+        }
+        .role-effect-tank::after {
+          content: '';
+          width: 50px; height: 50px;
+          border-radius: 50%;
+          border: 4px solid hsl(218 75% 60%);
+          box-shadow: 0 0 15px hsl(218 75% 55% / 0.6);
+          animation: tank-shockwave 0.45s ease-out forwards;
+        }
+
+        /* Support sparkle burst */
+        .role-effect-support {
+          position: absolute; inset: 0;
+          display: flex; align-items: center; justify-content: center;
+          pointer-events: none;
+        }
+        @keyframes support-sparkle-burst {
+          0% { transform: rotate(var(--sparkle-angle)) translateX(0) scale(0); opacity: 1; }
+          100% { transform: rotate(var(--sparkle-angle)) translateX(45px) scale(1); opacity: 0; }
+        }
+        .support-sparkle {
+          position: absolute;
+          width: 8px; height: 8px;
+          background: hsl(148 70% 60%);
+          border-radius: 50%;
+          box-shadow: 0 0 10px hsl(148 60% 50%), 0 0 20px hsl(148 60% 50% / 0.5);
+          animation: support-sparkle-burst 0.4s ease-out forwards;
+        }
 
         @keyframes hp-flash-anim {
           0%, 100% { opacity: 1; }
