@@ -269,3 +269,72 @@ export function playLevelUp() {
   pad.start(ctx.currentTime);
   pad.stop(ctx.currentTime + 1.2);
 }
+
+/** Attendance: Hadir — cheerful chime */
+export function playPresentSound() {
+  const ctx = getCtx();
+  const notes = [659, 784, 1047];
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sine";
+    const t = ctx.currentTime + i * 0.08;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  });
+}
+
+/** Attendance: Izin — soft horn-like tone */
+export function playIzinSound() {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(440, ctx.currentTime);
+  osc.frequency.linearRampToValueAtTime(392, ctx.currentTime + 0.3);
+  gain.gain.setValueAtTime(0.15, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.35);
+}
+
+/** Attendance: Sakit — gentle low tone */
+export function playSickSound() {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(330, ctx.currentTime);
+  osc.frequency.linearRampToValueAtTime(262, ctx.currentTime + 0.4);
+  gain.gain.setValueAtTime(0.12, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.45);
+}
+
+/** Attendance: Alpha — warning buzz */
+export function playAlphaSound() {
+  const ctx = getCtx();
+  [0, 0.12].forEach((delay) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "square";
+    const t = ctx.currentTime + delay;
+    osc.frequency.setValueAtTime(200, t);
+    gain.gain.setValueAtTime(0.1, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  });
+}
