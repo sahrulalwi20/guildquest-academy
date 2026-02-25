@@ -30,6 +30,8 @@ export default function ActivityC() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [showCritical, setShowCritical] = useState(false);
+  const [weeklyRaidDone, setWeeklyRaidDone] = useState(false);
+  const [isRaidingWeekly, setIsRaidingWeekly] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [weeklyBossHit, setWeeklyBossHit] = useState(false);
   const [weeklyBossDefeated, setWeeklyBossDefeated] = useState(false);
@@ -374,6 +376,65 @@ export default function ActivityC() {
                     ⚡ Damage terakumulasi! Bank +{Math.round(livePreview.totalClassAtk)}
                   </span>
                 </div>
+              )}
+              {/* Saturday Raid Button */}
+              {isSaturday && battle.weeklyBossHP > 0 && !weeklyRaidDone && (
+                <div className="mt-3">
+                  <button
+                    onClick={() => {
+                      if (isRaidingWeekly) return;
+                      setIsRaidingWeekly(true);
+                      // Animate hit
+                      setWeeklyBossHit(true);
+                      try { playImpactSound(); } catch (_) {}
+                      setTimeout(() => {
+                        setWeeklyBossHit(false);
+                        // Execute raid
+                        battle.executeWeeklyBossRaid();
+                        // Check result after state update
+                        setTimeout(() => {
+                          setWeeklyBossHit(true);
+                          try { playImpactSound(); } catch (_) {}
+                          setTimeout(() => {
+                            setWeeklyBossHit(false);
+                            // Check if defeated
+                            const projHP = battle.dynamicWeeklyBossHP - battle.weeklyDamageBank;
+                            if (projHP <= 0) {
+                              setWeeklyBossDefeated(true);
+                              try { playExplosionSound(); } catch (_) {}
+                              setTimeout(() => setWeeklyBossDefeated(false), 2000);
+                            }
+                            setIsRaidingWeekly(false);
+                            setWeeklyRaidDone(true);
+                          }, 400);
+                        }, 300);
+                      }, 500);
+                    }}
+                    disabled={isRaidingWeekly || battle.weeklyDamageBank <= 0}
+                    className="w-full py-3 rounded-xl font-black text-sm transition-all hover:scale-[1.02] disabled:opacity-40 disabled:hover:scale-100"
+                    style={{
+                      background: battle.weeklyDamageBank > 0
+                        ? "linear-gradient(135deg, hsl(0 80% 45%), hsl(0 80% 55%), hsl(43 96% 45%))"
+                        : "hsl(0 20% 30%)",
+                      color: "hsl(43 96% 90%)",
+                      border: "2px solid hsl(0 80% 40%)",
+                      boxShadow: battle.weeklyDamageBank > 0 ? "0 0 20px hsl(0 80% 50% / 0.3)" : "none",
+                    }}
+                  >
+                    {isRaidingWeekly ? "⚡ Menyerang Boss..." : `🐲 SERANG BOSS MINGGUAN! (${Math.round(battle.weeklyDamageBank)} DMG)`}
+                  </button>
+                  {battle.weeklyDamageBank <= 0 && (
+                    <p className="text-xs text-center mt-1 font-semibold" style={{ color: "hsl(0 40% 55%)" }}>
+                      ⚠️ Belum ada akumulasi damage. Kalahkan monster harian dulu!
+                    </p>
+                  )}
+                </div>
+              )}
+              {/* Raid completed message */}
+              {weeklyRaidDone && (
+                <p className="mt-3 text-sm font-black text-center animate-pulse" style={{ color: "hsl(43 96% 55%)" }}>
+                  ✅ Raid Boss Mingguan selesai! Cek hasil di Battle Log.
+                </p>
               )}
             </div>
           </div>
