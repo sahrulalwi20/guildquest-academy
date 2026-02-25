@@ -6,7 +6,7 @@ import { useXP } from "@/context/XPContext";
 import { useGameData } from "@/context/GameDataContext";
 import { useBattleLogic, type BattleStudent } from "@/hooks/useBattleLogic";
 import { getGenderAvatar } from "@/lib/avatar";
-import { playSlashSound, playImpactSound } from "@/lib/sounds";
+import { playSlashSound, playImpactSound, playExplosionSound } from "@/lib/sounds";
 import { Swords, Shield, Users, BookOpen, Castle } from "lucide-react";
 
 const dailyMonsters = [
@@ -132,6 +132,7 @@ export default function ActivityC() {
       // Check if monster is defeated
       if (runningHP <= 0) {
         setMonsterDefeated(true);
+        try { playExplosionSound(); } catch (_) {}
         setTimeout(() => setMonsterDefeated(false), 2000);
       }
       setTimeout(() => { setShaking(false); setMonsterHit(false); }, 600);
