@@ -2,6 +2,17 @@ import { BookOpen, Lightbulb, CheckCircle, Info, Swords, Shield, Cloud } from "l
 
 const steps = [
   {
+    icon: "⚙️",
+    title: "Pengaturan Awal (Admin)",
+    desc: "Setelah login atau masuk sebagai Tamu, buka halaman Admin dari Markas Utama. Isi pengaturan berikut sebelum mulai bermain:",
+    substeps: [
+      "👤 Tambahkan nama siswa beserta peran RPG (Tank/Support/DPS) dan gender di menu Manajemen Siswa.",
+      "🧹 Atur daftar tugas piket dan jadwal mingguan (Senin–Sabtu) di menu Pengaturan Piket.",
+      "📅 Tambahkan tanggal hari libur nasional di menu Pengaturan Libur agar aktivitas otomatis dinonaktifkan.",
+      "👨‍🏫 Isi Profil Guru (Nama, Lembaga, Kecamatan) di menu Pengaturan Profil.",
+    ],
+  },
+  {
     icon: "🏰",
     title: "Buka Markas Utama",
     desc: "Masuk ke halaman Markas untuk melihat perkembangan Guild Level, XP Bar, dan Gold. Semakin banyak misi selesai, semakin tinggi level guild-mu!",
@@ -121,6 +132,15 @@ export default function Guide() {
                 </div>
                 <h3 className="font-bold text-base mb-1" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>{step.title}</h3>
                 <p className="text-sm leading-relaxed" style={{ color: "hsl(28 30% 38%)" }}>{step.desc}</p>
+                {"substeps" in step && step.substeps && (
+                  <ul className="mt-2 space-y-1">
+                    {step.substeps.map((sub: string, j: number) => (
+                      <li key={j} className="text-sm leading-relaxed flex items-start gap-1.5" style={{ color: "hsl(28 30% 35%)" }}>
+                        <span className="mt-0.5">•</span> {sub}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           ))}
