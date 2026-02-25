@@ -82,6 +82,8 @@ export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: nu
   // ─── Load from storage ─────────────────────────────────────────────
   useEffect(() => {
     if (!storage) return;
+    // Skip loading if dynamic values haven't resolved yet (students not loaded)
+    if (totalStudents > 0 && dynamicDailyBossHP === 0) return;
 
     async function load() {
       const data = await storage!.loadGameState();
@@ -91,15 +93,26 @@ export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: nu
           guildHP: raw.guild_hp ?? DEFAULT_GUILD_HP,
           weeklyDamageBank: raw.weekly_damage_bank ?? 0,
           weeklyShieldBank: raw.weekly_shield_bank ?? 0,
-          dailyBossHP: raw.battle_daily_boss_hp != null ? Math.min(raw.battle_daily_boss_hp, dynamicDailyBossHP) : dynamicDailyBossHP,
-          weeklyBossHP: raw.weekly_boss_hp != null ? Math.min(raw.weekly_boss_hp, dynamicWeeklyBossHP) : dynamicWeeklyBossHP,
+          dailyBossHP: raw.battle_daily_boss_hp != null
+            ? (dynamicDailyBossHP > 0 ? Math.min(raw.battle_daily_boss_hp, dynamicDailyBossHP) : raw.battle_daily_boss_hp)
+            : dynamicDailyBossHP,
+          weeklyBossHP: raw.weekly_boss_hp != null
+            ? (dynamicWeeklyBossHP > 0 ? Math.min(raw.weekly_boss_hp, dynamicWeeklyBossHP) : raw.weekly_boss_hp)
+            : dynamicWeeklyBossHP,
           battleLog: (raw.battle_log as string[]) ?? [],
         });
+      } else if (dynamicDailyBossHP > 0) {
+        // No saved data yet, initialize with dynamic defaults
+        setState(prev => ({
+          ...prev,
+          dailyBossHP: dynamicDailyBossHP,
+          weeklyBossHP: dynamicWeeklyBossHP,
+        }));
       }
       setLoading(false);
     }
     load();
-  }, [storage]);
+  }, [storage, dynamicDailyBossHP, dynamicWeeklyBossHP]);
 
   // ─── Persist helper ────────────────────────────────────────────────
   const persist = useCallback(
