@@ -31,6 +31,8 @@ export default function ActivityC() {
   const [submitted, setSubmitted] = useState(false);
   const [showCritical, setShowCritical] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [weeklyBossHit, setWeeklyBossHit] = useState(false);
+  const [weeklyBossDefeated, setWeeklyBossDefeated] = useState(false);
   const [lastDamage, setLastDamage] = useState(0);
   const [attackingIndex, setAttackingIndex] = useState(-1);
   const [isAttacking, setIsAttacking] = useState(false);
@@ -129,11 +131,23 @@ export default function ActivityC() {
       setShaking(true);
       setMonsterHit(true);
       try { playImpactSound(); } catch (_) {}
-      // Check if monster is defeated
+      // Check if daily monster is defeated
       if (runningHP <= 0) {
         setMonsterDefeated(true);
         try { playExplosionSound(); } catch (_) {}
         setTimeout(() => setMonsterDefeated(false), 2000);
+        // Weekly boss takes accumulated damage — animate weekly boss hit
+        setTimeout(() => {
+          setWeeklyBossHit(true);
+          // Check if weekly boss would also be defeated
+          const projWeeklyHP = battle.dynamicWeeklyBossHP - (battle.weeklyDamageBank + totalClassAtk);
+          if (projWeeklyHP <= 0) {
+            setWeeklyBossDefeated(true);
+            try { playExplosionSound(); } catch (_) {}
+            setTimeout(() => setWeeklyBossDefeated(false), 2000);
+          }
+          setTimeout(() => setWeeklyBossHit(false), 500);
+        }, 800);
       }
       setTimeout(() => { setShaking(false); setMonsterHit(false); }, 600);
       setTimeout(() => setShowCritical(false), 2500);
@@ -294,23 +308,62 @@ export default function ActivityC() {
         </div>
 
         {/* Accumulated Damage + Weekly Boss Preview */}
-        <div className="rounded-2xl border-2 p-4 mb-8"
+        <div className={`rounded-2xl border-2 p-4 mb-8 transition-all duration-300 relative overflow-hidden ${weeklyBossHit ? "animate-shake" : ""}`}
           style={{
             background: "linear-gradient(160deg, hsl(0 30% 15%), hsl(0 20% 18%))",
-            borderColor: "hsl(0 40% 35%)",
+            borderColor: weeklyBossHit ? "hsl(43 96% 50%)" : weeklyBossDefeated ? "hsl(148 60% 50%)" : "hsl(0 40% 35%)",
+            boxShadow: weeklyBossHit
+              ? "0 0 30px hsl(43 96% 50% / 0.4), 0 4px 20px hsl(0 80% 50% / 0.3)"
+              : weeklyBossDefeated
+              ? "0 0 40px hsl(148 60% 50% / 0.4)"
+              : "none",
           }}>
           <div className="flex items-center gap-4">
-            <span className="text-4xl">🐲</span>
+            <div className="relative">
+              <span className={`text-4xl inline-block transition-all duration-200 ${weeklyBossHit ? "monster-hit-tank" : ""} ${weeklyBossDefeated ? "monster-explode" : ""}`}
+                style={{
+                  filter: weeklyBossDefeated || battle.weeklyBossHP <= 0
+                    ? "grayscale(1) opacity(0.4)"
+                    : weeklyBossHit ? "brightness(2) hue-rotate(30deg)" : "none",
+                  transition: "filter 0.2s",
+                }}>
+                {battle.weeklyBossHP <= 0 ? "💀" : "🐲"}
+              </span>
+              {/* Weekly boss explosion particles */}
+              {weeklyBossDefeated && (
+                <div className="explosion-container" style={{ inset: "-20px" }}>
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div key={i} className="explosion-particle" style={{
+                      '--angle': `${(i / 12) * 360}deg`,
+                      '--distance': `${40 + Math.random() * 30}px`,
+                      '--delay': `${Math.random() * 0.1}s`,
+                      '--size': `${5 + Math.random() * 8}px`,
+                      '--color': ['hsl(0 80% 55%)', 'hsl(43 96% 55%)', 'hsl(28 90% 55%)'][i % 3],
+                    } as React.CSSProperties} />
+                  ))}
+                  <div className="explosion-flash" />
+                </div>
+              )}
+            </div>
             <div className="flex-1">
               <div className="flex justify-between items-center mb-1">
-                <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>Boss Mingguan</span>
-                <span className="text-xs font-bold" style={{ color: "hsl(0 80% 70%)" }}>
+                <span className="text-xs font-bold" style={{ color: weeklyBossHit ? "hsl(43 96% 60%)" : "hsl(0 80% 70%)", transition: "color 0.2s" }}>Boss Mingguan</span>
+                <span className={`text-xs font-bold transition-all duration-200 ${weeklyBossHit ? "scale-110" : ""}`}
+                  style={{ color: weeklyBossHit ? "hsl(43 96% 60%)" : "hsl(0 80% 70%)" }}>
                   HP: {battle.weeklyBossHP} / {battle.dynamicWeeklyBossHP}
                 </span>
               </div>
               <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: "hsl(0 20% 25%)" }}>
-                <div className="h-full rounded-full transition-all duration-700"
-                  style={{ width: `${bossHpPercent}%`, background: "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))" }} />
+                <div className={`h-full rounded-full transition-all duration-700 ${weeklyBossHit ? "hp-flash" : ""}`}
+                  style={{
+                    width: `${bossHpPercent}%`,
+                    background: bossHpPercent < 25
+                      ? "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))"
+                      : bossHpPercent < 50
+                      ? "linear-gradient(90deg, hsl(38 80% 50%), hsl(43 96% 50%))"
+                      : "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))",
+                    boxShadow: weeklyBossHit ? "0 0 15px hsl(43 96% 50%)" : "none",
+                  }} />
               </div>
               <div className="flex justify-between mt-2">
                 <span className="text-xs font-semibold" style={{ color: "hsl(43 96% 60%)" }}>
@@ -320,6 +373,20 @@ export default function ActivityC() {
                   {isSaturday ? "🔥 Hari Sabtu — Serang Boss!" : "📅 Damage dikirim hari Sabtu"}
                 </span>
               </div>
+              {/* Weekly boss defeat message */}
+              {battle.weeklyBossHP <= 0 && (
+                <p className="mt-2 text-sm font-black animate-pulse" style={{ color: "hsl(148 60% 60%)" }}>
+                  🏆 Boss Mingguan dikalahkan! Kemenangan besar!
+                </p>
+              )}
+              {/* Damage hit indicator */}
+              {weeklyBossHit && (
+                <div className="mt-2 attack-damage-label">
+                  <span className="text-sm font-black" style={{ color: "hsl(43 96% 55%)", textShadow: "0 0 10px hsl(43 96% 50% / 0.5)" }}>
+                    ⚡ Damage terakumulasi! Bank +{Math.round(livePreview.totalClassAtk)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
