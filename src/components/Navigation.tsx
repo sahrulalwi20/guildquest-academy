@@ -5,14 +5,14 @@ import { useAuth } from "@/context/AuthContext";
 import logo from "@/assets/logo.png";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
-const floatingNavItems = [
+const homeNavItems = [
   { to: "/", label: "Beranda", icon: Home },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
   { to: "/kreator", label: "Kreator", icon: User },
 ];
 
-const floatingNavItemsWithAdmin = [
-  ...floatingNavItems,
+const markasNavItems = [
+  { to: "/panduan", label: "Panduan", icon: BookOpen },
   { to: "/admin", label: "Admin", icon: GraduationCap },
 ];
 
@@ -85,8 +85,8 @@ export default function Navigation() {
       {["/", "/panduan", "/kreator", "/admin", "/markas"].includes(location.pathname) && (
         <div className="fixed top-20 right-4 z-50 flex flex-col gap-2">
           {(location.pathname === "/markas" || location.pathname === "/admin"
-            ? floatingNavItemsWithAdmin
-            : floatingNavItems
+            ? markasNavItems
+            : homeNavItems
           ).map(({ to, label, icon: Icon }) => {
             const isActive = location.pathname === to;
             return (
