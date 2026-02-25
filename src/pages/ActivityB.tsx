@@ -4,6 +4,7 @@ import RoleBadge from "@/components/RoleBadge";
 import { useXP } from "@/context/XPContext";
 import { useGameData, type PiketTask } from "@/context/GameDataContext";
 import { getGenderAvatar } from "@/lib/avatar";
+import { playCoinSound } from "@/lib/sounds";
 import { RotateCcw, Castle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -100,6 +101,7 @@ export default function ActivityB() {
         });
         if (!wasConnected) {
           addGold(20);
+          playCoinSound();
           // Show gold popup
           const popupId = Date.now();
           setGoldPopups((prev) => [...prev, { id: popupId, x: e.clientX, y: e.clientY }]);
