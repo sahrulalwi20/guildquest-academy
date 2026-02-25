@@ -312,26 +312,6 @@ export default function Dashboard() {
           </p>
         </div>
       </div>
-
-      {/* Floating Panduan Button */}
-      <Link
-        to="/panduan"
-        className="fixed top-20 right-4 z-50 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110 active:scale-95 group"
-        style={{
-          background: "linear-gradient(135deg, hsl(43 96% 50%), hsl(43 80% 42%))",
-          color: "hsl(28 50% 12%)",
-          boxShadow: "0 4px 16px hsl(43 96% 50% / 0.4)",
-        }}
-        title="Panduan"
-      >
-        <BookOpen className="w-5 h-5" />
-        <span
-          className="absolute right-14 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-          style={{ background: "hsl(28 40% 14%)", color: "hsl(43 96% 70%)", border: "1px solid hsl(43 96% 50% / 0.3)" }}
-        >
-          Panduan
-        </span>
-      </Link>
     </div>
   );
 }
