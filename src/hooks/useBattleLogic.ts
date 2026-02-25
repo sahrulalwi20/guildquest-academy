@@ -91,8 +91,8 @@ export function useBattleLogic(totalStudents: number = 0, onAddGuildXP?: (xp: nu
           guildHP: raw.guild_hp ?? DEFAULT_GUILD_HP,
           weeklyDamageBank: raw.weekly_damage_bank ?? 0,
           weeklyShieldBank: raw.weekly_shield_bank ?? 0,
-          dailyBossHP: Math.min(raw.battle_daily_boss_hp ?? 0, dynamicDailyBossHP),
-          weeklyBossHP: Math.min(raw.weekly_boss_hp ?? 0, dynamicWeeklyBossHP),
+          dailyBossHP: raw.battle_daily_boss_hp != null ? Math.min(raw.battle_daily_boss_hp, dynamicDailyBossHP) : dynamicDailyBossHP,
+          weeklyBossHP: raw.weekly_boss_hp != null ? Math.min(raw.weekly_boss_hp, dynamicWeeklyBossHP) : dynamicWeeklyBossHP,
           battleLog: (raw.battle_log as string[]) ?? [],
         });
       }
