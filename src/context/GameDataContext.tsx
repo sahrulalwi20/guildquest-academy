@@ -124,7 +124,31 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
           gameState = await storage!.loadGameState();
         }
 
-        if (studentsData) {
+        // Seed 10 dummy students for guest mode if empty
+        if (authMode === "guest" && (!studentsData || studentsData.length === 0)) {
+          const dummyNames = [
+            { name: "Ahmad Fauzi", gender: "L", role: "DPS" },
+            { name: "Siti Nurhaliza", gender: "P", role: "Support" },
+            { name: "Budi Santoso", gender: "L", role: "Tank" },
+            { name: "Dewi Lestari", gender: "P", role: "DPS" },
+            { name: "Rizky Pratama", gender: "L", role: "DPS" },
+            { name: "Ayu Wulandari", gender: "P", role: "Support" },
+            { name: "Dimas Kurniawan", gender: "L", role: "Tank" },
+            { name: "Putri Rahayu", gender: "P", role: "DPS" },
+            { name: "Fajar Hidayat", gender: "L", role: "DPS" },
+            { name: "Nadia Safitri", gender: "P", role: "Support" },
+          ];
+          const seeded: Student[] = [];
+          for (let i = 0; i < dummyNames.length; i++) {
+            const d = dummyNames[i];
+            const avatar = AVATARS[i % AVATARS.length];
+            const result = await storage!.insertStudent({ name: d.name, avatar, role: d.role, gender: d.gender, sort_order: i + 1 });
+            if (result) {
+              seeded.push({ id: result.id, name: result.name, avatar: result.avatar, role: result.role as RPGRole, gender: (result.gender || "L") as "L" | "P" });
+            }
+          }
+          setStudentsState(seeded);
+        } else if (studentsData) {
           setStudentsState(
             studentsData.map((s: any) => ({
               id: s.id,
