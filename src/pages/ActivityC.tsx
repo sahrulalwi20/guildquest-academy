@@ -35,6 +35,8 @@ export default function ActivityC() {
   const [attackingIndex, setAttackingIndex] = useState(-1);
   const [isAttacking, setIsAttacking] = useState(false);
   const [attackedIds, setAttackedIds] = useState<Set<number>>(new Set());
+  const [monsterHit, setMonsterHit] = useState(false);
+  const [displayedHP, setDisplayedHP] = useState<number | null>(null);
 
   const { addXP, isSaturday } = useXP();
   const { attendanceResult, students, saveStudentScores, scoreSubject, saveScoreSubject, addScoreHistory } = useGameData();
@@ -42,7 +44,6 @@ export default function ActivityC() {
   const battle = useBattleLogic(students.length, (xp) => addXP(null, xp));
 
   const dailyMonster = getDailyMonster();
-  const dailyHpPercent = battle.dynamicDailyBossHP > 0 ? (battle.dailyBossHP / battle.dynamicDailyBossHP) * 100 : 0;
   const bossHpPercent = battle.dynamicWeeklyBossHP > 0 ? (battle.weeklyBossHP / battle.dynamicWeeklyBossHP) * 100 : 0;
 
   // Filter students who are present today
@@ -69,6 +70,12 @@ export default function ActivityC() {
     return battle.calcClassTotals(battleStudents);
   }, [scores, presentStudents, battle]);
 
+  // HP calculations (after livePreview)
+  const currentHP = displayedHP !== null ? displayedHP : battle.dailyBossHP;
+  const dailyHpPercent = battle.dynamicDailyBossHP > 0 ? Math.max(0, (currentHP / battle.dynamicDailyBossHP) * 100) : 0;
+  const projectedHP = Math.max(0, battle.dailyBossHP - Math.round(livePreview.totalClassAtk));
+  const projectedHpPercent = battle.dynamicDailyBossHP > 0 ? (projectedHP / battle.dynamicDailyBossHP) * 100 : 0;
+
   const hasAnyScore = presentStudents.some((s) => (scores[String(s.id)] || 0) > 0);
 
   const handleAttack = useCallback(() => {
@@ -87,6 +94,14 @@ export default function ActivityC() {
     const { totalClassAtk } = battle.calcClassTotals(battleStudents);
     setLastDamage(Math.round(totalClassAtk));
 
+    // Calculate per-student damage for progressive HP decrease
+    const perStudentDamage = attackers.map((s) => {
+      const stats = battle.calcStudentStats({ id: s.id, nama: s.name, role: s.role as BattleStudent["role"], score: scores[String(s.id)] || 0 });
+      return stats.actualAtk;
+    });
+    let runningHP = battle.dailyBossHP;
+    setDisplayedHP(runningHP);
+
     const DELAY_PER = 400;
     attackers.forEach((student, idx) => {
       setTimeout(() => {
@@ -94,18 +109,24 @@ export default function ActivityC() {
         setAttackingIndex(globalIdx);
         setAttackedIds((prev) => new Set(prev).add(student.id));
         setShaking(true);
+        setMonsterHit(true);
         try { playSlashSound(); } catch (_) {}
-        setTimeout(() => setShaking(false), 300);
+        // Decrease displayed HP progressively
+        runningHP = Math.max(0, runningHP - perStudentDamage[idx]);
+        setDisplayedHP(Math.round(runningHP));
+        setTimeout(() => { setShaking(false); setMonsterHit(false); }, 300);
       }, idx * DELAY_PER);
     });
 
     setTimeout(() => {
       setAttackingIndex(-1);
       battle.executeDailyBattle(battleStudents);
+      setDisplayedHP(null); // reset to actual battle HP
       setShowCritical(true);
       setShaking(true);
+      setMonsterHit(true);
       try { playImpactSound(); } catch (_) {}
-      setTimeout(() => setShaking(false), 600);
+      setTimeout(() => { setShaking(false); setMonsterHit(false); }, 600);
       setTimeout(() => setShowCritical(false), 2500);
       addXP("quest", 50);
       setSubmitted(true);
@@ -132,26 +153,68 @@ export default function ActivityC() {
         <div className={`rounded-3xl border-2 p-6 mb-6 text-center ${shaking ? "animate-shake" : ""}`}
           style={{
             background: "linear-gradient(160deg, hsl(270 20% 15%), hsl(270 30% 22%))",
-            borderColor: `${dailyMonster.color}88`,
-            boxShadow: `0 8px 40px ${dailyMonster.color}22`,
+            borderColor: monsterHit ? "hsl(0 80% 50%)" : `${dailyMonster.color}88`,
+            boxShadow: monsterHit
+              ? "0 0 40px hsl(0 80% 50% / 0.5), 0 8px 40px hsl(0 80% 50% / 0.3)"
+              : `0 8px 40px ${dailyMonster.color}22`,
+            transition: "border-color 0.2s, box-shadow 0.2s",
           }}>
           <h2 className="text-lg font-bold mb-2" style={{ fontFamily: "Cinzel, serif", color: dailyMonster.color }}>
             {dailyMonster.emoji} Monster Harian: {dailyMonster.name}
           </h2>
-          <div className="text-7xl mb-4" style={{ filter: battle.dailyBossHP <= 0 ? "grayscale(1) opacity(0.4)" : "none" }}>
-            {battle.dailyBossHP <= 0 ? "💀" : dailyMonster.emoji}
+          <div className={`text-7xl mb-4 inline-block transition-transform duration-200 ${monsterHit ? "monster-hit" : ""}`}
+            style={{
+              filter: currentHP <= 0 ? "grayscale(1) opacity(0.4)" : monsterHit ? "brightness(2) hue-rotate(340deg)" : "none",
+              transition: "filter 0.15s ease",
+            }}>
+            {currentHP <= 0 ? "💀" : dailyMonster.emoji}
           </div>
+
+          {/* Damage number floating above monster */}
+          {monsterHit && displayedHP !== null && (
+            <div className="damage-number">
+              <span className="text-2xl font-black" style={{ color: "hsl(0 80% 60%)", textShadow: "0 0 12px hsl(0 80% 50% / 0.8)" }}>
+                -{Math.round(livePreview.totalClassAtk / (presentStudents.filter((s) => (scores[String(s.id)] || 0) > 0).length || 1))}
+              </span>
+            </div>
+          )}
 
           {/* Daily HP Bar */}
           <div className="max-w-sm mx-auto">
             <div className="flex justify-between text-xs font-bold mb-1">
               <span style={{ color: dailyMonster.color }}>HP</span>
-              <span style={{ color: dailyMonster.color }}>{battle.dailyBossHP} / {battle.dynamicDailyBossHP}</span>
+              <span style={{ color: monsterHit ? "hsl(0 80% 60%)" : dailyMonster.color, transition: "color 0.2s" }}>
+                {currentHP} / {battle.dynamicDailyBossHP}
+              </span>
             </div>
-            <div className="w-full h-5 rounded-full overflow-hidden" style={{ background: "hsl(270 20% 25%)", border: `2px solid ${dailyMonster.color}44` }}>
-              <div className="h-full rounded-full transition-all duration-700"
-                style={{ width: `${dailyHpPercent}%`, background: `linear-gradient(90deg, ${dailyMonster.color}, ${dailyMonster.color}cc)`, boxShadow: `0 0 10px ${dailyMonster.color}` }} />
+            <div className="w-full h-5 rounded-full overflow-hidden relative" style={{ background: "hsl(270 20% 25%)", border: `2px solid ${dailyMonster.color}44` }}>
+              {/* Projected damage preview (ghost bar) */}
+              {hasAnyScore && !submitted && !isAttacking && (
+                <div className="absolute h-full rounded-full opacity-40"
+                  style={{
+                    width: `${dailyHpPercent}%`,
+                    background: `repeating-linear-gradient(90deg, hsl(0 80% 50% / 0.5) 0px, hsl(0 80% 50% / 0.5) 4px, transparent 4px, transparent 8px)`,
+                    transition: "width 0.3s ease",
+                  }} />
+              )}
+              <div className={`h-full rounded-full relative z-10 ${monsterHit ? "hp-flash" : ""}`}
+                style={{
+                  width: `${isAttacking ? dailyHpPercent : (hasAnyScore && !submitted ? projectedHpPercent : dailyHpPercent)}%`,
+                  background: dailyHpPercent < 25
+                    ? "linear-gradient(90deg, hsl(0 80% 50%), hsl(0 80% 60%))"
+                    : dailyHpPercent < 50
+                    ? "linear-gradient(90deg, hsl(38 80% 50%), hsl(43 96% 50%))"
+                    : `linear-gradient(90deg, ${dailyMonster.color}, ${dailyMonster.color}cc)`,
+                  boxShadow: monsterHit ? "0 0 20px hsl(0 80% 50%)" : `0 0 10px ${dailyMonster.color}`,
+                  transition: isAttacking ? "width 0.3s ease" : "width 0.5s ease",
+                }} />
             </div>
+            {/* Projected HP label */}
+            {hasAnyScore && !submitted && !isAttacking && (
+              <p className="text-xs font-bold mt-1 animate-pulse" style={{ color: "hsl(0 80% 60%)" }}>
+                ⚔️ Proyeksi: {projectedHP} HP setelah serangan (-{Math.round(livePreview.totalClassAtk)})
+              </p>
+            )}
           </div>
 
           {showCritical && (
@@ -465,6 +528,33 @@ export default function ActivityC() {
           80% { transform: translateX(6px) rotate(0.5deg); }
         }
         .animate-shake { animation: shake 0.6s ease-in-out; }
+
+        @keyframes monster-hit-anim {
+          0% { transform: scale(1) translateX(0); }
+          15% { transform: scale(1.15) translateX(-8px); }
+          30% { transform: scale(0.9) translateX(10px); }
+          50% { transform: scale(1.05) translateX(-5px); }
+          70% { transform: scale(0.95) translateX(3px); }
+          100% { transform: scale(1) translateX(0); }
+        }
+        .monster-hit { animation: monster-hit-anim 0.35s ease-out; }
+
+        @keyframes hp-flash-anim {
+          0%, 100% { opacity: 1; }
+          25% { opacity: 0.4; }
+          50% { opacity: 1; }
+          75% { opacity: 0.5; }
+        }
+        .hp-flash { animation: hp-flash-anim 0.3s ease-out; }
+
+        @keyframes damage-float {
+          0% { opacity: 1; transform: translateY(0) scale(1); }
+          100% { opacity: 0; transform: translateY(-30px) scale(1.3); }
+        }
+        .damage-number {
+          animation: damage-float 0.5s ease-out forwards;
+          pointer-events: none;
+        }
 
         @keyframes row-slash {
           0% { transform: translateX(0); }
