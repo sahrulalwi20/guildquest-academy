@@ -1,4 +1,4 @@
-import { User, Building2, Star, Heart, Triangle, Music, Sparkles } from "lucide-react";
+import { User, Building2, Star, Heart } from "lucide-react";
 import creatorPhoto from "@/assets/alwi.jpg";
 
 export default function Profile() {
@@ -132,10 +132,10 @@ export default function Profile() {
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: "Developed by", value: "Lovable", href: "https://lovable.dev", icon: <Heart className="w-5 h-5 mx-auto mb-1" fill="hsl(0 70% 55%)" style={{ color: "hsl(0 70% 55%)" }} /> },
-                  { label: "Deployed via", value: "Vercel", href: "https://vercel.com", icon: <Triangle className="w-5 h-5 mx-auto mb-1" fill="hsl(0 0% 20%)" style={{ color: "hsl(0 0% 20%)" }} /> },
-                  { label: "Audio by", value: "Suno", href: "https://suno.com/s/067Z9sCTegkgMdpo", icon: <Music className="w-5 h-5 mx-auto mb-1" style={{ color: "hsl(280 60% 50%)" }} /> },
-                  { label: "Graphics by", value: "Lovable & Gemini AI", href: "https://lovable.dev", icon: <Sparkles className="w-5 h-5 mx-auto mb-1" style={{ color: "hsl(218 75% 50%)" }} /> },
+                  { label: "Developed by", value: "Lovable", href: "https://lovable.dev" },
+                  { label: "Deployed via", value: "Vercel", href: "https://vercel.com" },
+                  { label: "Audio by", value: "Suno", href: "https://suno.com/s/067Z9sCTegkgMdpo" },
+                  { label: "Graphics by", value: "Lovable & Gemini AI", href: "https://lovable.dev" },
                 ].map((c) => (
                   <a
                     key={c.label}
@@ -145,7 +145,6 @@ export default function Profile() {
                     className="rounded-xl p-3 border text-center block transition-transform hover:scale-105"
                     style={{ background: "hsl(38 55% 95%)", borderColor: "hsl(38 40% 82%)" }}
                   >
-                    {c.icon}
                     <p className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{c.label}</p>
                     <p className="font-bold text-sm mt-1" style={{ color: "hsl(28 50% 22%)" }}>{c.value}</p>
                   </a>
