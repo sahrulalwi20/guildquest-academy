@@ -123,6 +123,31 @@ export default function Profile() {
                 "Aplikasi ini dibuat dengan sepenuh hati untuk membantu kegiatan belajar-mengajar menjadi lebih menyenangkan dan interaktif. Semoga Guild Kelas bisa membuat anak-anak semakin semangat belajar! ⚔️🌟"
               </p>
             </div>
+
+            {/* Credits */}
+            <div className="guild-divider mt-6" />
+            <div className="mt-6">
+              <p className="font-bold text-center mb-4" style={{ fontFamily: "Cinzel, serif", color: "hsl(28 50% 18%)" }}>
+                ⚙️ Credits
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Developed by", value: "Lovable" },
+                  { label: "Deployed via", value: "Vercel" },
+                  { label: "Audio by", value: "Suno (Commercial License)" },
+                  { label: "Graphics by", value: "Lovable & Gemini AI" },
+                ].map((c) => (
+                  <div
+                    key={c.label}
+                    className="rounded-xl p-3 border text-center"
+                    style={{ background: "hsl(38 55% 95%)", borderColor: "hsl(38 40% 82%)" }}
+                  >
+                    <p className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{c.label}</p>
+                    <p className="font-bold text-sm mt-1" style={{ color: "hsl(28 50% 22%)" }}>{c.value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
