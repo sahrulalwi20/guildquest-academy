@@ -159,8 +159,12 @@ export default function Profile() {
                   Supported by
                 </p>
                 <div className="flex justify-center items-center gap-6">
-                  <img src={logoSdnPule} alt="SDN Pule 1 Kec. Kandat" className="h-16 w-auto object-contain" />
-                  <img src={logoAS} alt="Artificial Skyline" className="h-16 w-auto object-contain" />
+                  <a href="https://www.instagram.com/sdnpule2/" target="_blank" rel="noopener noreferrer" className="transition-transform hover:scale-110">
+                    <img src={logoSdnPule} alt="SDN Pule 1 Kec. Kandat" className="h-16 w-auto object-contain" />
+                  </a>
+                  <a href="https://www.youtube.com/@artificial.skyline" target="_blank" rel="noopener noreferrer" className="transition-transform hover:scale-110">
+                    <img src={logoAS} alt="Artificial Skyline" className="h-16 w-auto object-contain" />
+                  </a>
                 </div>
               </div>
             </div>
