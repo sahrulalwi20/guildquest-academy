@@ -1,5 +1,7 @@
 import { User, Building2, Star, BookOpen } from "lucide-react";
 import creatorPhoto from "@/assets/alwi.jpg";
+import logoSdnPule from "@/assets/logo-sdn-pule.png";
+import logoAS from "@/assets/logo-artificial-skyline.png";
 
 export default function Profile() {
   return (
@@ -149,6 +151,17 @@ export default function Profile() {
                     <p className="font-bold text-sm mt-1" style={{ color: "hsl(28 50% 22%)" }}>{c.value}</p>
                   </a>
                 ))}
+              </div>
+
+              {/* Supported by */}
+              <div className="mt-4">
+                <p className="text-xs font-semibold text-center mb-3" style={{ color: "hsl(28 30% 50%)" }}>
+                  Supported by
+                </p>
+                <div className="flex justify-center items-center gap-6">
+                  <img src={logoSdnPule} alt="SDN Pule 1 Kec. Kandat" className="h-16 w-auto object-contain" />
+                  <img src={logoAS} alt="Artificial Skyline" className="h-16 w-auto object-contain" />
+                </div>
               </div>
             </div>
           </div>
