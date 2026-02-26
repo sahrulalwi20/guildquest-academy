@@ -7,11 +7,10 @@ function getCtx() {
   return audioCtx;
 }
 
-/* ── Background Music (procedural fantasy loop) ── */
+/* ── Background Music (MP3 file) ── */
 
 let bgmPlaying = false;
-let bgmNodes: { oscs: OscillatorNode[]; gains: GainNode[]; master: GainNode } | null = null;
-let bgmInterval: ReturnType<typeof setInterval> | null = null;
+let bgmAudio: HTMLAudioElement | null = null;
 
 export function isBgmPlaying() {
   return bgmPlaying;
@@ -28,60 +27,19 @@ export function toggleBgm(): boolean {
 }
 
 function startBgm() {
-  const ctx = getCtx();
-  const master = ctx.createGain();
-  master.gain.setValueAtTime(0.08, ctx.currentTime);
-  master.connect(ctx.destination);
-
-  // Warm pad chord: C4-E4-G4-B4
-  const freqs = [261.6, 329.6, 392.0, 493.9];
-  const oscs: OscillatorNode[] = [];
-  const gains: GainNode[] = [];
-
-  freqs.forEach((freq) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
-    osc.connect(gain);
-    gain.connect(master);
-    osc.start();
-    oscs.push(osc);
-    gains.push(gain);
-  });
-
-  // Gentle arpeggio melody on top
-  const melody = [523, 659, 784, 659, 523, 784, 1047, 784, 659, 523, 392, 523];
-  let noteIdx = 0;
-
-  bgmInterval = setInterval(() => {
-    const melodyOsc = ctx.createOscillator();
-    const melodyGain = ctx.createGain();
-    melodyOsc.type = "triangle";
-    melodyOsc.frequency.setValueAtTime(melody[noteIdx % melody.length], ctx.currentTime);
-    melodyGain.gain.setValueAtTime(0.12, ctx.currentTime);
-    melodyGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-    melodyOsc.connect(melodyGain);
-    melodyGain.connect(master);
-    melodyOsc.start();
-    melodyOsc.stop(ctx.currentTime + 0.85);
-    noteIdx++;
-  }, 900);
-
-  bgmNodes = { oscs, gains, master };
+  if (!bgmAudio) {
+    bgmAudio = new Audio("/audio/Class_of_Guild.mp3");
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.3;
+  }
+  bgmAudio.play().catch(() => {});
   bgmPlaying = true;
 }
 
 function stopBgm() {
-  if (bgmNodes) {
-    bgmNodes.oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
-    bgmNodes.master.disconnect();
-    bgmNodes = null;
-  }
-  if (bgmInterval) {
-    clearInterval(bgmInterval);
-    bgmInterval = null;
+  if (bgmAudio) {
+    bgmAudio.pause();
+    bgmAudio.currentTime = 0;
   }
   bgmPlaying = false;
 }
