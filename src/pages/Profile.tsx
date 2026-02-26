@@ -132,19 +132,22 @@ export default function Profile() {
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: "Developed by", value: "Lovable" },
-                  { label: "Deployed via", value: "Vercel" },
-                  { label: "Audio by", value: "Suno (Commercial License)" },
-                  { label: "Graphics by", value: "Lovable & Gemini AI" },
+                  { label: "Developed by", value: "Lovable", href: "https://lovable.dev" },
+                  { label: "Deployed via", value: "Vercel", href: "https://vercel.com" },
+                  { label: "Audio by", value: "Suno (Commercial License)", href: "https://suno.com/s/067Z9sCTegkgMdpo" },
+                  { label: "Graphics by", value: "Lovable & Gemini AI", href: "https://lovable.dev" },
                 ].map((c) => (
-                  <div
+                  <a
                     key={c.label}
-                    className="rounded-xl p-3 border text-center"
+                    href={c.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl p-3 border text-center block transition-transform hover:scale-105"
                     style={{ background: "hsl(38 55% 95%)", borderColor: "hsl(38 40% 82%)" }}
                   >
                     <p className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{c.label}</p>
                     <p className="font-bold text-sm mt-1" style={{ color: "hsl(28 50% 22%)" }}>{c.value}</p>
-                  </div>
+                  </a>
                 ))}
               </div>
             </div>
