@@ -1,4 +1,4 @@
-import { User, Building2, Star, Heart } from "lucide-react";
+import { User, Building2, Star, BookOpen } from "lucide-react";
 import creatorPhoto from "@/assets/alwi.jpg";
 
 export default function Profile() {
@@ -117,7 +117,7 @@ export default function Profile() {
               style={{ background: "hsl(218 75% 52% / 0.06)", borderColor: "hsl(218 75% 52% / 0.3)" }}
             >
               <p className="font-bold mb-2 flex items-center gap-2" style={{ color: "hsl(218 75% 40%)" }}>
-                <Heart className="w-4 h-4" fill="currentColor" /> Pesan dari Kreator
+                <BookOpen className="w-4 h-4" /> Pesan dari Kreator
               </p>
               <p className="text-sm leading-relaxed" style={{ color: "hsl(28 40% 35%)" }}>
                 "Aplikasi ini dibuat dengan sepenuh hati untuk membantu kegiatan belajar-mengajar menjadi lebih menyenangkan dan interaktif. Semoga Guild Kelas bisa membuat anak-anak semakin semangat belajar! ⚔️🌟"
