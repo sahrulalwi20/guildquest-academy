@@ -47,6 +47,10 @@ export default function Profile() {
                 />
               ))}
             </div>
+            {/* School logo */}
+            <div className="absolute top-3 left-4">
+              <img src={logoSdnPule} alt="SDN Pule 1" className="h-14 w-auto object-contain drop-shadow-lg" />
+            </div>
             {/* Stars decoration */}
             <div className="absolute top-4 right-6 flex gap-1">
               {[1,2,3,4,5].map((s) => (
