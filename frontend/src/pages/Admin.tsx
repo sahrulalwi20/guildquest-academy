@@ -784,6 +784,9 @@ function PengaturanLibur() {
       {/* Add Holiday */}
       <div className="mb-6">
         <label className="text-sm font-bold mb-2 block" style={{ color: "hsl(28 50% 18%)" }}>🎌 Tambah Hari Libur</label>
+        <p className="text-xs font-semibold mb-2" style={{ color: "hsl(28 30% 50%)" }}>
+          🇮🇩 Libur Nasional Indonesia (termasuk Cuti Bersama) dimuat otomatis. Anda juga bisa menambahkan hari libur sendiri di bawah ini.
+        </p>
         <div className="flex flex-wrap gap-2">
           <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)}
             className="rounded-xl px-4 py-2 text-sm font-semibold outline-none"
@@ -826,17 +829,31 @@ function PengaturanLibur() {
         {filteredHolidays.map((h) => {
           const d = new Date(h.date + "T00:00:00");
           const dateStr = d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+          const meta =
+            h.type === "national"
+              ? { emoji: "🇮🇩", label: "Nasional", color: "hsl(0 80% 55%)", bg: "hsl(0 80% 55% / 0.06)", border: "hsl(0 80% 75%)", deletable: false }
+              : h.type === "cuti_bersama"
+              ? { emoji: "🏖️", label: "Cuti Bersama", color: "hsl(28 85% 45%)", bg: "hsl(38 90% 50% / 0.08)", border: "hsl(38 80% 65%)", deletable: true }
+              : { emoji: "🎌", label: "Manual", color: "hsl(218 75% 45%)", bg: "hsl(218 75% 52% / 0.06)", border: "hsl(218 75% 75%)", deletable: true };
           return (
             <div key={h.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
-              style={{ background: "hsl(0 80% 55% / 0.06)", border: "1.5px solid hsl(0 80% 75%)" }}>
-              <span className="text-lg">🎌</span>
+              style={{ background: meta.bg, border: `1.5px solid ${meta.border}` }}>
+              <span className="text-lg">{meta.emoji}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate" style={{ color: "hsl(28 50% 18%)" }}>{h.name}</p>
                 <p className="text-xs font-semibold" style={{ color: "hsl(28 30% 50%)" }}>{dateStr}</p>
               </div>
-              <button onClick={() => removeHoliday(h.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70" style={{ color: "hsl(0 80% 55%)" }}>
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap flex-shrink-0"
+                style={{ background: `${meta.color}18`, border: `1.5px solid ${meta.color}55`, color: meta.color }}>
+                {meta.label}
+              </span>
+              {meta.deletable ? (
+                <button onClick={() => removeHoliday(h.id)} className="p-1.5 rounded-lg transition-colors hover:opacity-70 flex-shrink-0" style={{ color: "hsl(0 80% 55%)" }}>
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              ) : (
+                <span className="w-7 flex-shrink-0" aria-hidden="true" />
+              )}
             </div>
           );
         })}

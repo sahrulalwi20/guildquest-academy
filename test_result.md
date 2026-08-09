@@ -113,3 +113,11 @@ user_problem_statement: "Pindahkan project dari GitHub (guildquest-academy / 'Cl
   3. Installed frontend deps with `yarn install --ignore-engines` (supabase-js requires Node>=22, we run Node 20 — runs in browser so engine check ignored).
   4. Fixed index.css @import ordering (fonts import moved above @tailwind directives).
 - Status: Frontend RUNNING on :3000, renders correctly (verified via screenshot). App is fully editable/developable.
+
+## Feature: Auto Libur Nasional Indonesia + Cuti Bersama (main agent)
+- New file: frontend/src/lib/nationalHolidays.ts — fetches Indonesian national holidays for current year from public key-less source (raw.githubusercontent.com/guangrei/APIHariLibur_V2/holidays.json, CORS *). Classifies each as "national" or "cuti_bersama" (summary contains "Cuti Bersama"). Fails gracefully (returns []) on offline/API error.
+- HolidayContext.tsx: merges manual (Supabase 'holidays' table) + national (non-deletable) + cuti_bersama (deletable). Holiday.type added; id is number|string ("auto-<date>" for auto entries).
+  - removeHoliday(number) -> delete manual DB row; removeHoliday("auto-<date>") -> add date to excluded_holidays persisted via storage.updateGameState (works guest localStorage + cloud game_state).
+- Admin.tsx PengaturanLibur: badges (🇮🇩 Nasional / 🏖️ Cuti Bersama / 🎌 Manual). Delete button shown only for cuti_bersama + manual, hidden for national.
+- Verified via UI: national non-deletable, cuti bersama deletable + persists across reload. All lint clean.
+- Uses external public API (no key). NOT mocked.
