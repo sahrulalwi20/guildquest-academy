@@ -31,6 +31,7 @@ export interface GameStorage {
   insertStudent(data: any): Promise<any>;
   updateStudent(id: number, updates: Record<string, any>): Promise<void>;
   deleteStudent(id: number): Promise<void>;
+  deleteAllStudents(): Promise<void>;
   loadScoreHistory(): Promise<any[]>;
   insertScoreHistory(data: { subject: string; scores: any }): Promise<any>;
   deleteScoreHistory(id: number): Promise<void>;
@@ -69,6 +70,9 @@ export function createGuestStorage(): GameStorage {
         STU_KEY,
         guestGet<any[]>(STU_KEY, []).filter((s) => s.id !== id)
       );
+    },
+    async deleteAllStudents() {
+      guestSet(STU_KEY, []);
     },
     async loadScoreHistory() {
       return guestGet(SH_KEY, []);
@@ -119,6 +123,9 @@ export function createCloudStorage(userId: string): GameStorage {
     },
     async deleteStudent(id) {
       await supabase.from("students").delete().eq("id", id).eq("user_id", userId);
+    },
+    async deleteAllStudents() {
+      await supabase.from("students").delete().eq("user_id", userId);
     },
     async loadScoreHistory() {
       const { data } = await supabase

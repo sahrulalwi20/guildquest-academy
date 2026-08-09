@@ -60,6 +60,7 @@ interface GameDataContextType {
   setStudents: (students: Student[]) => void;
   addStudent: (name: string, role?: RPGRole, gender?: "L" | "P") => void;
   removeStudent: (id: number) => void;
+  removeAllStudents: () => void;
   updateStudent: (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => void;
   loading: boolean;
   attendanceResult: AttendanceResult | null;
@@ -222,6 +223,12 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     [storage]
   );
 
+  const removeAllStudents = useCallback(async () => {
+    if (!storage) return;
+    await storage.deleteAllStudents();
+    setStudentsState([]);
+  }, [storage]);
+
   const updateStudent = useCallback(
     async (id: number, updates: Partial<Pick<Student, "name" | "role" | "gender">>) => {
       if (!storage) return;
@@ -358,7 +365,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   return (
     <GameDataContext.Provider
       value={{
-        students, setStudents, addStudent, removeStudent, updateStudent, loading,
+        students, setStudents, addStudent, removeStudent, removeAllStudents, updateStudent, loading,
         attendanceResult, saveAttendance,
         piketResult, savePiket,
         questResult, saveQuest,

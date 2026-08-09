@@ -9,6 +9,10 @@ import { useTeacherProfile } from "@/hooks/useTeacherProfile";
 import { downloadCsv } from "@/lib/exportCsv";
 import { downloadPdf } from "@/lib/exportPdf";
 import ScoreChart from "@/components/ScoreChart";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const tabs = [
   { id: "absensi", label: "Rekap Absensi", icon: Users },
@@ -342,7 +346,7 @@ function RekapNilai() {
 
 /* ── Pengaturan Siswa ── */
 function PengaturanSiswa() {
-  const { students, addStudent, removeStudent, updateStudent } = useGameData();
+  const { students, addStudent, removeStudent, removeAllStudents, updateStudent } = useGameData();
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState<RPGRole>("DPS");
   const [newGender, setNewGender] = useState<"L" | "P">("L");
@@ -401,6 +405,39 @@ function PengaturanSiswa() {
           </div>
         ))}
       </div>
+
+      {/* Danger zone: delete all students */}
+      {students.length > 0 && (
+        <div className="flex justify-end mb-4">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all hover:opacity-90"
+                style={{ background: "hsl(0 80% 55%)", color: "white", boxShadow: "0 2px 8px hsl(0 80% 55% / 0.35)" }}
+              >
+                <Trash2 className="w-4 h-4" /> Hapus Semua Siswa
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Hapus semua siswa?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Tindakan ini akan menghapus <b>seluruh {students.length} siswa</b> secara permanen dan tidak dapat dibatalkan. Apakah Anda yakin?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Batal</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => removeAllStudents()}
+                  style={{ background: "hsl(0 80% 55%)", color: "white" }}
+                >
+                  Ya, Hapus Semua
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      )}
 
       {/* Add new student */}
       <div className="flex flex-wrap gap-2 mb-6">
