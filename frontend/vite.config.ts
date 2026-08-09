@@ -6,10 +6,16 @@ import { componentTagger } from "lovable-tagger";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "::",
-    port: 8080,
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
     hmr: {
       overlay: false,
+      clientPort: 443,
+      protocol: "wss",
+    },
+    watch: {
+      usePolling: true,
     },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
