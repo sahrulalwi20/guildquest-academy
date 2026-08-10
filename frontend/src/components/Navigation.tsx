@@ -5,12 +5,6 @@ import { useAuth } from "@/context/AuthContext";
 import logo from "@/assets/logo.png";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
-const homeNavItems = [
-  { to: "/", label: "Beranda", icon: Home },
-  { to: "/panduan", label: "Panduan", icon: BookOpen },
-  { to: "/kreator", label: "Kreator", icon: User },
-];
-
 const markasNavItems = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
   { to: "/admin", label: "Admin", icon: Settings },
@@ -27,6 +21,20 @@ export default function Navigation() {
   const navigate = useNavigate();
   const { level, gold, totalXP } = useXP();
   const { authMode, user, signOut } = useAuth();
+
+  // "Sudah masuk" = terdaftar (authenticated) atau sudah mulai sebagai tamu.
+  const hasStarted =
+    authMode === "authenticated" ||
+    (typeof window !== "undefined" && localStorage.getItem("lore_seen") === "1");
+
+  // Saat sudah masuk, tombol Home mengarah ke Markas Utama; jika belum, ke Beranda/Login.
+  const homeNavItems = [
+    hasStarted
+      ? { to: "/markas", label: "Markas Utama", icon: Home }
+      : { to: "/", label: "Beranda", icon: Home },
+    { to: "/panduan", label: "Panduan", icon: BookOpen },
+    { to: "/kreator", label: "Kreator", icon: User },
+  ];
 
   const handleSignOut = async () => {
     await signOut();
