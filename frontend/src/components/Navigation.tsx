@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, BookOpen, User, Shield, Coins, GraduationCap, LogOut, Cloud, CloudOff } from "lucide-react";
+import { Home, BookOpen, User, Shield, Coins, LogOut, Cloud, CloudOff, Settings } from "lucide-react";
 import { useXP } from "@/context/XPContext";
 import { useAuth } from "@/context/AuthContext";
 import logo from "@/assets/logo.png";
@@ -13,7 +13,13 @@ const homeNavItems = [
 
 const markasNavItems = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
-  { to: "/admin", label: "Admin", icon: GraduationCap },
+  { to: "/admin", label: "Admin", icon: Settings },
+];
+
+const adminNavItems = [
+  { to: "/panduan", label: "Panduan", icon: BookOpen },
+  { to: "/admin", label: "Admin", icon: Settings },
+  { to: "/markas", label: "Markas Utama", icon: Home },
 ];
 
 export default function Navigation() {
@@ -84,7 +90,9 @@ export default function Navigation() {
       {/* Floating vertical nav buttons */}
       {["/", "/panduan", "/kreator", "/admin", "/markas"].includes(location.pathname) && (
         <div className="fixed top-20 right-4 z-50 flex flex-col gap-2">
-          {(location.pathname === "/markas" || location.pathname === "/admin"
+          {(location.pathname === "/admin"
+            ? adminNavItems
+            : location.pathname === "/markas"
             ? markasNavItems
             : homeNavItems
           ).map(({ to, label, icon: Icon }) => {
